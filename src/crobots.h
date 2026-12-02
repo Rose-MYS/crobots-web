@@ -11,6 +11,17 @@
 
 /* common defines */
 
+#include <stdint.h>
+
+/* 2026: robot values are 32-bit, as C long was in 1985: results wrap around */
+/* into -2147483648 .. 2147483647 on every platform (64-bit Linux, 32-bit    */
+/* WebAssembly).  Stack slots stay long: they also hold return pointers.     */
+static inline long robot_wrap(long long v)
+{
+  uint32_t u = (uint32_t) v;		/* modulo 2^32, well defined */
+  return (u <= INT32_MAX) ? (long) u : (long) ((long long) u - 4294967296LL);
+}
+
 /* note-the INIT flag (or lack of it) causes extern for all but one module */
 
 #define ILEN      8		/* length of identifiers, also in lexanal.l */
@@ -139,6 +150,8 @@ int r_debug,			/* debug switch */
 
 /* external variable flag (or'ed in or and'ed out) , also in grammar.y */
 #define EXTERNAL 0x8000
+/* 2026: strip the flag with "& (EXTERNAL - 1)", not "& ~EXTERNAL": with 32-bit  */
+/* int, ~EXTERNAL is 0xffff7fff and keeps the sign bits of the short offset.   */
 
 /* size of battlefield, see MIS_RANGE also. note - x and y coordinates */
 /* of robots and missiles are measured in CLICKS * MAX_? */
@@ -157,20 +170,20 @@ int r_debug,			/* debug switch */
 #define FAR_RANGE    40
   
 /* declare the intrinsic functions, all must push a long value on the stack */
-/* these functions don't return a long, but declared long for notation */
-long c_scan();    /* scan(degree,res);  >0 = robot distance, 0 = nothing */
-long c_cannon();  /* cannon(degree,dist); fire cannon */
-long c_drive();   /* drive(degree,speed); speed 0-100 in % */
-long c_damage();  /* damage(); = current damage in % */
-long c_speed();   /* speed(); = current speed */ 
-long c_loc_x();   /* loc_x(); = current x location */
-long c_loc_y();   /* loc_y(); = current y location */
-long c_rand();    /* rand(limit); = 0 -- limit (2**15)-1 */
-long c_sin();     /* sin(degree); = sin * 100000 */
-long c_cos();     /* cos(degree); = cos * 100000 */
-long c_tan();     /* tan(degree); = tan * 100000 */
-long c_atan();    /* atan(ratio); = degree */
-long c_sqrt();    /* sqrt(x); = square root */
+/* 2026: they return nothing (the result is pushed), so declared void */
+void c_scan(void);    /* scan(degree,res);  >0 = robot distance, 0 = nothing */
+void c_cannon(void);  /* cannon(degree,dist); fire cannon */
+void c_drive(void);   /* drive(degree,speed); speed 0-100 in % */
+void c_damage(void);  /* damage(); = current damage in % */
+void c_speed(void);   /* speed(); = current speed */ 
+void c_loc_x(void);   /* loc_x(); = current x location */
+void c_loc_y(void);   /* loc_y(); = current y location */
+void c_rand(void);    /* rand(limit); = 0 -- limit (2**15)-1 */
+void c_sin(void);     /* sin(degree); = sin * 100000 */
+void c_cos(void);     /* cos(degree); = cos * 100000 */
+void c_tan(void);     /* tan(degree); = tan * 100000 */
+void c_atan(void);    /* atan(ratio); = degree */
+void c_sqrt(void);    /* sqrt(x); = square root */
 
 /* declare instrinsic function table */
 #ifndef INIT
@@ -178,12 +191,12 @@ extern
 #endif
 struct intrin {
   char *n;
-  long (*f)();
+  void (*f)(void);
 } intrinsics[20]
 
 #ifdef INIT
  = {
-  {"*dummy*",	(long (*)()) 0},
+  {"*dummy*",	0},
   {"scan",	c_scan},
   {"cannon",	c_cannon},
   {"drive",	c_drive},
@@ -197,9 +210,55 @@ struct intrin {
   {"tan",	c_tan},
   {"atan",	c_atan},
   {"sqrt",	c_sqrt},
-  {"",		(long (*)()) 0} 
+  {"",		0} 
  }
 #endif
 ;
+
+/* 2026: prototypes of functions shared between modules (K&R C had none) */
+
+/* battle.c: the battle, run in steps (2026) */
+void rand_pos(int n);
+void init_robot(int i);
+void free_robot(int i);
+void battle_start(int num_robots);
+int  battle_step(long n);
+int  battle_winner(void);
+
+/* crrand.c: portable random numbers, 0..32767 on every system (2026) */
+void cr_srand(unsigned seed);
+int  cr_rand(void);
+
+/* cpu.c */
+long push(long long k);
+long pop(void);
+void cycle(void);
+void binaryop(int op);
+void robot_go(struct robot *r);
+void dumpvar(long *pool, int size);
+
+/* compiler.c (used by cpu.c for debug output) */
+void decinstr(struct instr *code);
+
+/* motion.c */
+long lsin(int deg);
+long lcos(int deg);
+void move_robots(int displ);
+void move_miss(int displ);
+
+/* display.c */
+void update_disp(void);
+void count_miss(int i, int j);
+
+/* display layer: screen.c (terminal); the DOS screena.c / screend.c and the */
+/* web screen_web.c implement the same eight functions                       */
+void init_disp(void);
+void end_disp(void);
+void draw_field(void);
+void plot_robot(int n);
+void plot_miss(int r, int n);
+void plot_exp(int r, int n);
+void robot_stat(int n);
+void show_cycle(long l);
 
 /* end of crobots.h header */

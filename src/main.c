@@ -13,30 +13,34 @@
 
 
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
 
 /* INIT causes externals in crobots.h to have storage, & init intrinsic table */
-#define INIT 1 
 #include "crobots.h"
+#include "compiler.h"
 
 #ifdef UNIX
 #include <signal.h>
-extern int catch_int();
+void catch_int(int sig);
 #endif
+
+/* 2026: functions used only in this file (static: ncurses also has a trace()) */
+static void comp(char *f[], int n);
+static void play(char *f[], int n);
+static void match(int m, long l, char *f[], int n);
+static void trace(char *f);
 #ifdef LATTICE
 int _stack = 6000;  /* Lattice C: give more stack than default of 2048 */
 #endif
 
-/* files declared in compiler.h */
-FILE *f_in;
-FILE *f_out;
 
 char *version   = "CROBOTS - version 1.1, December, 1985\n";
 char *copyright = "Copyright 1985 by Tom Poindexter, All rights reserved.\n";
 
 
-main(argc,argv)
-int argc;
-char *argv[];
+int main(int argc, char *argv[])
 {
   long limit = CYCLE_LIMIT;
   int matches = 0;
@@ -46,19 +50,15 @@ char *argv[];
   int num_robots = 0;
   char *files[MAXROBOTS];
   char *prog;
-  char *strrchr();   /* this is rindex in some compilers */
   unsigned seed;
-  long time();
-  long atol();
   long cur_time;
-  int srand();
 
 
   /* print version, copyright notice, GPL notice */
 
   fprintf(stderr,"\n");
-  fprintf(stderr,version);
-  fprintf(stderr,copyright);
+  fputs(version,stderr);
+  fputs(copyright,stderr);
   fprintf(stderr,"\n     CROBOTS - fighting robots C compiler and virtual computer\n");
   fprintf(stderr,"       distributed under the GNU GPL, version 2.\n");
   fprintf(stderr,"\n");
@@ -74,9 +74,9 @@ char *argv[];
 
 
   /* seed the random number generator */
-  cur_time = time((long *) 0);
+  cur_time = (long) time(NULL);
   seed = (unsigned) (cur_time & 0x0000ffffL);
-  srand(seed);
+  cr_srand(seed);
 
 #ifdef UNIX
   prog = argv[0];
@@ -190,10 +190,7 @@ char *argv[];
 
 /* comp - only compile the files with full info */
 
-comp(f,n)
-
-char *f[];
-int n;
+static void comp(char *f[], int n)
 {
   int i;
 
@@ -226,21 +223,19 @@ int n;
 }
 
 
+/* rounds per battle_step() call in play(); any value gives the same battle */
+/* (tests build with other values to prove it)                              */
+#ifndef PLAY_STEP
+#define PLAY_STEP UPDATE_CYCLES
+#endif
+
 /* play - watch the robots compete */
 
-play(f,n)
-
-char *f[];
-int n;
+static void play(char *f[], int n)
 {
   int num_robots = 0;
-  int robotsleft;
-  int display;
-  int movement;
-  int i, j, k;
-  long c = 0L;
+  int i;
   char *s;
-  char *strrchr();  /* this is rindex in some implementations */
 
   f_out = stdout;
   r_debug = 0;  /* turns off full compile info */
@@ -293,70 +288,16 @@ int n;
     signal(SIGINT,catch_int);
 #endif
 
-  rand_pos(num_robots);
+  /* 2026: the battle loop now lives in battle_start/battle_step/battle_winner */
+  battle_start(num_robots);
+  while (battle_step(PLAY_STEP))
+    ;
 
-  init_disp();
-  update_disp();
-  movement = MOTION_CYCLES;
-  display = UPDATE_CYCLES;
-  robotsleft = num_robots;
-
-  /* multi-tasker; give each robot one cycle per loop */
-  while (robotsleft > 1) {
-    robotsleft = 0;
-    for (i = 0; i < num_robots; i++) {
-      if (robots[i].status == ACTIVE) {
-	robotsleft++;
-        cur_robot = &robots[i];
-	cycle();
-      } 
-    }
-    
-    /* is it time to update motion? */
-    if (--movement <= 0) {
-      movement = MOTION_CYCLES;
-      move_robots(1);
-      move_miss(1);
-    }
-    /* is it time to update display */
-    if (--display <= 0) {
-      display = UPDATE_CYCLES;
-      c += UPDATE_CYCLES;
-      show_cycle(c);
-      update_disp();
-    }
-  }
-
-  /* allow any flying missiles to explode */
-  while (1) {
-    k = 0;
-    for (i = 0; i < num_robots; i++) {
-      for (j = 0; j < MIS_ROBOT; j++) {
-	if (missiles[i][j].stat == FLYING) {
-	  k = 1;
-	}
-      }
-    }
-    if (k) {
-      move_robots(1);
-      move_miss(1);
-      update_disp();
-    } 
-    else  
-      break;
-  }
-
-  k = 0;
-  for (i = 0; i < MAXROBOTS; i++) {
-    if (robots[i].status == ACTIVE) {
-      fprintf(stdout,"\r\nAnd the winner is: ");
-      fprintf(stdout,"(%d) %s\r\n",i+1,robots[i].name);
-      k = 1;
-      break;
-    }
-  }
-
-  if (k == 0) {
+  i = battle_winner();
+  if (i >= 0) {
+    fprintf(stdout,"\r\nAnd the winner is: ");
+    fprintf(stdout,"(%d) %s\r\n",i+1,robots[i].name);
+  } else {
     fprintf(stdout,"\r\nIt's a draw\r\n");
   }
 
@@ -370,12 +311,7 @@ int n;
 
 /* match - run a series of matches */
 
-match(m,l,f,n)
-
-int m;
-long l;
-char *f[];
-int n;
+static void match(int m, long l, char *f[], int n)
 {
   int num_robots = 0;
   int robotsleft;
@@ -386,7 +322,6 @@ int n;
   int ties[MAXROBOTS];
   long c;
   char *s;
-  char *strrchr();  /* this is rindex in some implementations */
 
 #ifdef UNIX
   f_out = fopen("/dev/null","w");
@@ -540,47 +475,9 @@ int n;
 }
 
 
-/* rand_pos - randomize the starting robot postions */
-/*           dependent on MAXROBOTS <= 4 */
-/*            put robots in separate quadrant */
-
-rand_pos(n)
-
-int n;
-{
-  int i, k;
-  int quad[4];
-
-  for (i = 0; i < 4; i++) {
-    quad[i] = 0;
-  }
-
-  /* get a new quadrant */
-  for (i = 0; i < n; i++) {
-    k = rand() % 4;
-    if (quad[k] == 0) 
-      quad[k] = 1;
-    else {
-      while (quad[k] != 0) {
-	if (++k == 4)
-	  k = 0;
-      }
-      quad[k] = 1;
-    }
-    robots[i].org_x = robots[i].x = 
-       (rand() % (MAX_X * CLICK / 2)) + ((MAX_X * CLICK / 2) * (k%2));
-    robots[i].org_y = robots[i].y = 
-       (rand() % (MAX_Y * CLICK / 2)) + ((MAX_Y * CLICK / 2) * (k<2));
-  }
-}
-
-
-
 /* trace - compile and run the robot in debug mode */
 
-trace(f)
-
-char *f;
+static void trace(char *f)
 {
   int c = 1; 
 
@@ -604,8 +501,8 @@ char *f;
     robot_go(&robots[0]);
 
   /* randomly place robot */
-  robots[0].x = rand() % MAX_X * 100;
-  robots[0].y = rand() % MAX_Y * 100;
+  robots[0].x = cr_rand() % MAX_X * 100;
+  robots[0].y = cr_rand() % MAX_Y * 100;
 
   /* setup a dummy robot at the center */
   robots[1].x = MAX_X / 2 * 100;
@@ -614,7 +511,7 @@ char *f;
 
   cur_robot = &robots[0];
 
-  fprintf("\n\nReady to debug, use `d' to dump robot info, `q' to quit.\n\n");
+  fprintf(stdout,"\n\nReady to debug, use `d' to dump robot info, `q' to quit.\n\n");
 
   while (c) {  
     cycle();
@@ -631,78 +528,14 @@ char *f;
 
 
 
-/* init a robot */
-init_robot(i)
-
-int i;
-{
-  register int j;
-
-  robots[i].status = DEAD;
-  robots[i].x = 0;
-  robots[i].y = 0;
-  robots[i].org_x = 0;
-  robots[i].org_y = 0;
-  robots[i].range = 0;
-  robots[i].last_x = -1;
-  robots[i].last_y = -1;
-  robots[i].speed = 0;
-  robots[i].last_speed = -1;
-  robots[i].accel = 0;
-  robots[i].d_speed = 0;
-  robots[i].heading = 0;
-  robots[i].last_heading = -1;
-  robots[i].d_heading = 0;
-  robots[i].damage = 0;
-  robots[i].last_damage = -1;
-  robots[i].scan = 0;
-  robots[i].last_scan = -1;
-  robots[i].reload = 0;
-  for (j = 0; j < MIS_ROBOT; j++) {
-    missiles[i][j].stat = AVAIL;
-    missiles[i][j].last_xx = -1;
-    missiles[i][j].last_yy = -1;
-  }
-}
-
-
-
-/* free_robot - frees any allocated storage in a robot */
-
-free_robot(i) 
-
-int i;
-{
-  struct func *temp;
-
-  if (robots[i].funcs != (char *) 0)
-    free(robots[i].funcs);
-
-  if (robots[i].code != (struct instr *) 0)
-    free(robots[i].code);
-
-  if (robots[i].external != (long *) 0)
-    free(robots[i].external);
-
-  if (robots[i].stackbase != (long *) 0)
-    free(robots[i].stackbase);
-
-  while (robots[i].code_list != (struct func *) 0) {
-    temp = robots[i].code_list;
-    robots[i].code_list = temp->nextfunc;
-    free(temp);
-  }
-
-}
-
-
 #ifdef UNIX
 /* catch_int - catch the interrupt signal and die, cleaning screen */
 
-catch_int()
+void catch_int(int sig)
 {
-  int i;
+  (void) sig;
 /* 
+  int i;
   for (i = 0; i < MAXROBOTS; i++) {
     cur_robot = &robots[i];
       printf("\nrobot: %d",i);
@@ -738,8 +571,7 @@ catch_int()
 
 /* not quite the unix time() function, but gets the job done */
 
-long time(x)
-long *x;
+long time(long *x)
 {
   struct {
     short ax,bx,cx,dx,si,di;

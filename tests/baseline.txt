@@ -1,0 +1,2313 @@
+===== compile rabbit.r
+
+CROBOTS - version 1.1, December, 1985
+Copyright 1985 by Tom Poindexter, All rights reserved.
+
+     CROBOTS - fighting robots C compiler and virtual computer
+       distributed under the GNU GPL, version 2.
+
+Press <enter> to continue......
+Compiling robot source: rabbit.r
+
+/* rabbit */
+/* rabbit runs around the field, randomly */
+/* and never fires;  use as a target */
+
+
+main()
+{
+
+  while(1) {
+    go(rand(1000),rand(1000));  /* go somewhere in the field */
+  }
+
+}
+
+Function: main
+
+  Local symbol table:
+   0 : go           1 : rand      
+
+
+External symbol table:
+   0 : main      
+
+Function symbol table:
+   0 : main         1 : rand         2 : go        
+
+ Generated code:
+@0 : const   1
+@16 : branch  @256
+@32 : fetch   0 local
+@48 : frame
+@64 : fetch   1 local
+@80 : frame
+@96 : const   1000
+@112 : fcall   1
+@128 : fetch   1 local
+@144 : frame
+@160 : const   1000
+@176 : fcall   1
+@192 : fcall   2
+@208 : chop
+@224 : const   0
+@240 : branch  @0
+@256 : const   1
+@272 : retsub
+  /* end of main */
+
+
+
+/* go - go to the point specified */
+
+go (dest_x, dest_y)
+int dest_x, dest_y;
+{
+  int course;
+
+  course = plot_course(dest_x,dest_y);
+  drive(course,25);
+  while(distance(loc_x(),loc_y(),dest_x,dest_y) > 50)
+    ;
+  drive(course,0);
+  while (speed() > 0)
+    ;
+}
+
+Function: go
+
+  Local symbol table:
+   0 : dest_x       1 : dest_y       2 : course       3 : plot_co   
+   4 : drive        5 : distanc      6 : loc_x        7 : loc_y     
+   8 : speed     
+
+
+External symbol table:
+   0 : main         1 : go        
+
+Function symbol table:
+   0 : main         1 : rand         2 : go           3 : plot_co   
+   4 : drive        5 : loc_x        6 : loc_y        7 : distanc   
+   8 : speed     
+
+ Generated code:
+@288 : fetch   2 local
+@304 : fetch   3 local
+@320 : frame
+@336 : fetch   0 local
+@352 : fetch   1 local
+@368 : fcall   3
+@384 : store   2 local, =
+@400 : chop
+@416 : fetch   4 local
+@432 : frame
+@448 : fetch   2 local
+@464 : const   25
+@480 : fcall   4
+@496 : chop
+@512 : fetch   5 local
+@528 : frame
+@544 : fetch   6 local
+@560 : frame
+@576 : fcall   5
+@592 : fetch   7 local
+@608 : frame
+@624 : fcall   6
+@640 : fetch   0 local
+@656 : fetch   1 local
+@672 : fcall   7
+@688 : const   50
+@704 : binop   >
+@720 : branch  @768
+@736 : const   0
+@752 : branch  @512
+@768 : fetch   4 local
+@784 : frame
+@800 : fetch   2 local
+@816 : const   0
+@832 : fcall   4
+@848 : chop
+@864 : fetch   8 local
+@880 : frame
+@896 : fcall   8
+@912 : const   0
+@928 : binop   >
+@944 : branch  @992
+@960 : const   0
+@976 : branch  @864
+@992 : const   1
+@1008 : retsub
+
+
+/* distance forumula */
+
+distance(x1,y1,x2,y2)
+int x1;
+int y1;
+int x2;
+int y2;
+{
+  int x, y;
+
+  x = x1 - x2;
+  y = y1 - y2;
+  d = sqrt((x*x) + (y*y));
+
+  return(d);
+}
+
+Function: distanc
+
+  Local symbol table:
+   0 : x1           1 : y1           2 : x2           3 : y2        
+   4 : x            5 : y            6 : d            7 : sqrt      
+
+
+
+External symbol table:
+   0 : main         1 : go           2 : distanc   
+
+Function symbol table:
+   0 : main         1 : rand         2 : go           3 : plot_co   
+   4 : drive        5 : loc_x        6 : loc_y        7 : distanc   
+   8 : speed        9 : sqrt      
+
+ Generated code:
+@1024 : fetch   4 local
+@1040 : fetch   0 local
+@1056 : fetch   2 local
+@1072 : binop   -
+@1088 : store   4 local, =
+@1104 : chop
+@1120 : fetch   5 local
+@1136 : fetch   1 local
+@1152 : fetch   3 local
+@1168 : binop   -
+@1184 : store   5 local, =
+@1200 : chop
+@1216 : fetch   6 local
+@1232 : fetch   7 local
+@1248 : frame
+@1264 : fetch   4 local
+@1280 : fetch   4 local
+@1296 : binop   *
+@1312 : fetch   5 local
+@1328 : fetch   5 local
+@1344 : binop   *
+@1360 : binop   +
+@1376 : fcall   9
+@1392 : store   6 local, =
+@1408 : chop
+@1424 : fetch   6 local
+@1440 : retsub
+@1456 : const   1
+@1472 : retsub
+
+
+/* plot_course - figure out which heading to go */
+
+plot_course(xx,yy)
+int xx, yy;
+{
+  int d;
+  int x,y;
+  int scale;
+  int curx, cury;
+
+  scale = 100000;  /* scale for trig functions */
+
+  curx = loc_x();
+  cury = loc_y();
+  x = curx - xx;
+  y = cury - yy;
+
+  if (x == 0) {
+    if (yy > cury)
+      d = 90;
+    else
+      d = 270;
+  } else {
+    if (yy < cury) {
+      if (xx > curx)
+        d = 360 + atan((scale * y) / x);
+      else
+        d = 180 + atan((scale * y) / x);
+    } else {
+      if (xx > curx)
+        d = atan((scale * y) / x);
+      else
+        d = 180 + atan((scale * y) / x);
+    }
+  }
+  return (d);
+}
+
+Function: plot_co
+
+  Local symbol table:
+   0 : xx           1 : yy           2 : d            3 : x         
+   4 : y            5 : scale        6 : curx         7 : cury      
+   8 : loc_x        9 : loc_y       10 : atan      
+
+
+External symbol table:
+   0 : main         1 : go           2 : distanc      3 : plot_co   
+
+
+Function symbol table:
+   0 : main         1 : rand         2 : go           3 : plot_co   
+   4 : drive        5 : loc_x        6 : loc_y        7 : distanc   
+   8 : speed        9 : sqrt        10 : atan      
+
+ Generated code:
+@1488 : fetch   5 local
+@1504 : const   100000
+@1520 : store   5 local, =
+@1536 : chop
+@1552 : fetch   6 local
+@1568 : fetch   8 local
+@1584 : frame
+@1600 : fcall   5
+@1616 : store   6 local, =
+@1632 : chop
+@1648 : fetch   7 local
+@1664 : fetch   9 local
+@1680 : frame
+@1696 : fcall   6
+@1712 : store   7 local, =
+@1728 : chop
+@1744 : fetch   3 local
+@1760 : fetch   6 local
+@1776 : fetch   0 local
+@1792 : binop   -
+@1808 : store   3 local, =
+@1824 : chop
+@1840 : fetch   4 local
+@1856 : fetch   7 local
+@1872 : fetch   1 local
+@1888 : binop   -
+@1904 : store   4 local, =
+@1920 : chop
+@1936 : fetch   3 local
+@1952 : const   0
+@1968 : binop   ==
+@1984 : branch  @2256
+@2000 : fetch   1 local
+@2016 : fetch   7 local
+@2032 : binop   >
+@2048 : branch  @2160
+@2064 : fetch   2 local
+@2080 : const   90
+@2096 : store   2 local, =
+@2112 : chop
+@2128 : const   0
+@2144 : branch  @2224
+@2160 : fetch   2 local
+@2176 : const   270
+@2192 : store   2 local, =
+@2208 : chop
+@2224 : const   0
+@2240 : branch  @3344
+@2256 : fetch   1 local
+@2272 : fetch   7 local
+@2288 : binop   <
+@2304 : branch  @2864
+@2320 : fetch   0 local
+@2336 : fetch   6 local
+@2352 : binop   >
+@2368 : branch  @2624
+@2384 : fetch   2 local
+@2400 : const   360
+@2416 : fetch   10 local
+@2432 : frame
+@2448 : fetch   5 local
+@2464 : fetch   4 local
+@2480 : binop   *
+@2496 : fetch   3 local
+@2512 : binop   /
+@2528 : fcall   10
+@2544 : binop   +
+@2560 : store   2 local, =
+@2576 : chop
+@2592 : const   0
+@2608 : branch  @2832
+@2624 : fetch   2 local
+@2640 : const   180
+@2656 : fetch   10 local
+@2672 : frame
+@2688 : fetch   5 local
+@2704 : fetch   4 local
+@2720 : binop   *
+@2736 : fetch   3 local
+@2752 : binop   /
+@2768 : fcall   10
+@2784 : binop   +
+@2800 : store   2 local, =
+@2816 : chop
+@2832 : const   0
+@2848 : branch  @3344
+@2864 : fetch   0 local
+@2880 : fetch   6 local
+@2896 : binop   >
+@2912 : branch  @3136
+@2928 : fetch   2 local
+@2944 : fetch   10 local
+@2960 : frame
+@2976 : fetch   5 local
+@2992 : fetch   4 local
+@3008 : binop   *
+@3024 : fetch   3 local
+@3040 : binop   /
+@3056 : fcall   10
+@3072 : store   2 local, =
+@3088 : chop
+@3104 : const   0
+@3120 : branch  @3344
+@3136 : fetch   2 local
+@3152 : const   180
+@3168 : fetch   10 local
+@3184 : frame
+@3200 : fetch   5 local
+@3216 : fetch   4 local
+@3232 : binop   *
+@3248 : fetch   3 local
+@3264 : binop   /
+@3280 : fcall   10
+@3296 : binop   +
+@3312 : store   2 local, =
+@3328 : chop
+@3344 : fetch   2 local
+@3360 : retsub
+@3376 : const   1
+@3392 : retsub
+
+
+/* end of rabbit.r */
+
+** Warning ** 1 undeclared variables
+
+Code utilization: 21%   (213 / 1000) 
+
+rabbit.r compiled without errors
+
+===== compile sniper.r
+
+CROBOTS - version 1.1, December, 1985
+Copyright 1985 by Tom Poindexter, All rights reserved.
+
+     CROBOTS - fighting robots C compiler and virtual computer
+       distributed under the GNU GPL, version 2.
+
+Press <enter> to continue......
+Compiling robot source: sniper.r
+
+
+/* sniper */
+/* strategy: since a scan of the entire battlefield can be done in 90 */
+/* degrees from a corner, sniper can scan the field quickly. */
+
+/* external variables, that can be used by any function */
+int corner;           /* current corner 0, 1, 2, or 2 */
+int c1x, c1y;         /* corner 1 x and y */
+int c2x, c2y;         /*   "    2 "  "  " */
+int c3x, c3y;         /*   "    3 "  "  " */
+int c4x, c4y;         /*   "    4 "  "  " */
+int s1, s2, s3, s4;   /* starting scan position for corner 1 - 4 */
+int sc;               /* current scan start */
+int d;                /* last damage check */
+
+
+
+/* main */
+main()
+{
+  int closest;        /* check for targets in range */
+  int range;          /* range to target */
+  int dir;            /* scan direction */
+
+  /* initialize the corner info */
+  /* x and y location of a corner, and starting scan degree */
+  c1x = 10;  c1y = 10;  s1 = 0;
+  c2x = 10;  c2y = 990; s2 = 270;
+  c3x = 990; c3y = 990; s3 = 180;
+  c4x = 990; c4y = 10;  s4 = 90;
+  closest = 9999;
+  new_corner();       /* start at a random corner */
+  d = damage();       /* get current damage */
+  dir = sc;           /* starting scan direction */
+
+  while (1) {         /* loop is executed forever */
+
+    while (dir < sc + 90) {  /* scan through 90 degree range */
+      range = scan(dir,1);   /* look at a direction */
+      if (range <= 700 && range > 0) {
+        while (range > 0) {    /* keep firing while in range */
+          closest = range;     /* set closest flag */
+          cannon(dir,range);   /* fire! */
+          range = scan(dir,1); /* check target again */
+          if (d + 15 > damage())  /* sustained several hits, */
+            range = 0;            /* goto new corner */
+        }
+        dir -= 10;             /* back up scan, in case */
+      }
+
+      dir += 2;                /* increment scan */
+      if (d != damage()) {     /* check for damage incurred */
+        new_corner();          /* we're hit, move now */
+        d = damage();
+        dir = sc;
+      }
+    }
+
+    if (closest == 9999) {       /* check for any targets in range */
+      new_corner();             /* nothing, move to new corner */
+      d = damage();
+      dir = sc;
+    } else                      /* targets in range, resume */
+      dir = sc;
+    closest = 9999;
+  }
+
+}
+
+Function: main
+
+  Local symbol table:
+   0 : closest      1 : range        2 : dir          3 : new_cor   
+   4 : damage       5 : scan         6 : cannon    
+
+
+External symbol table:
+   0 : corner       1 : c1x          2 : c1y          3 : c2x       
+   4 : c2y          5 : c3x          6 : c3y          7 : c4x       
+   8 : c4y          9 : s1          10 : s2          11 : s3        
+  12 : s4          13 : sc          14 : d           15 : main      
+
+
+Function symbol table:
+   0 : main         1 : new_cor      2 : damage       3 : scan      
+   4 : cannon    
+
+ Generated code:
+@0 : fetch   1 external
+@16 : const   10
+@32 : store   1 external, =
+@48 : chop
+@64 : fetch   2 external
+@80 : const   10
+@96 : store   2 external, =
+@112 : chop
+@128 : fetch   9 external
+@144 : const   0
+@160 : store   9 external, =
+@176 : chop
+@192 : fetch   3 external
+@208 : const   10
+@224 : store   3 external, =
+@240 : chop
+@256 : fetch   4 external
+@272 : const   990
+@288 : store   4 external, =
+@304 : chop
+@320 : fetch   10 external
+@336 : const   270
+@352 : store   10 external, =
+@368 : chop
+@384 : fetch   5 external
+@400 : const   990
+@416 : store   5 external, =
+@432 : chop
+@448 : fetch   6 external
+@464 : const   990
+@480 : store   6 external, =
+@496 : chop
+@512 : fetch   11 external
+@528 : const   180
+@544 : store   11 external, =
+@560 : chop
+@576 : fetch   7 external
+@592 : const   990
+@608 : store   7 external, =
+@624 : chop
+@640 : fetch   8 external
+@656 : const   10
+@672 : store   8 external, =
+@688 : chop
+@704 : fetch   12 external
+@720 : const   90
+@736 : store   12 external, =
+@752 : chop
+@768 : fetch   0 local
+@784 : const   9999
+@800 : store   0 local, =
+@816 : chop
+@832 : fetch   3 local
+@848 : frame
+@864 : fcall   1
+@880 : chop
+@896 : fetch   14 external
+@912 : fetch   4 local
+@928 : frame
+@944 : fcall   2
+@960 : store   14 external, =
+@976 : chop
+@992 : fetch   2 local
+@1008 : fetch   13 external
+@1024 : store   2 local, =
+@1040 : chop
+@1056 : const   1
+@1072 : branch  @3072
+@1088 : fetch   2 local
+@1104 : fetch   13 external
+@1120 : const   90
+@1136 : binop   +
+@1152 : binop   <
+@1168 : branch  @2592
+@1184 : fetch   1 local
+@1200 : fetch   5 local
+@1216 : frame
+@1232 : fetch   2 local
+@1248 : const   1
+@1264 : fcall   3
+@1280 : store   1 local, =
+@1296 : chop
+@1312 : fetch   1 local
+@1328 : const   700
+@1344 : binop   <=
+@1360 : fetch   1 local
+@1376 : const   0
+@1392 : binop   >
+@1408 : binop   &&
+@1424 : branch  @2144
+@1440 : fetch   1 local
+@1456 : const   0
+@1472 : binop   >
+@1488 : branch  @2048
+@1504 : fetch   0 local
+@1520 : fetch   1 local
+@1536 : store   0 local, =
+@1552 : chop
+@1568 : fetch   6 local
+@1584 : frame
+@1600 : fetch   2 local
+@1616 : fetch   1 local
+@1632 : fcall   4
+@1648 : chop
+@1664 : fetch   1 local
+@1680 : fetch   5 local
+@1696 : frame
+@1712 : fetch   2 local
+@1728 : const   1
+@1744 : fcall   3
+@1760 : store   1 local, =
+@1776 : chop
+@1792 : fetch   14 external
+@1808 : const   15
+@1824 : binop   +
+@1840 : fetch   4 local
+@1856 : frame
+@1872 : fcall   2
+@1888 : binop   >
+@1904 : branch  @2016
+@1920 : fetch   1 local
+@1936 : const   0
+@1952 : store   1 local, =
+@1968 : chop
+@1984 : const   0
+@2000 : branch  @2016
+@2016 : const   0
+@2032 : branch  @1440
+@2048 : fetch   2 local
+@2064 : const   10
+@2080 : store   2 local, -=
+@2096 : chop
+@2112 : const   0
+@2128 : branch  @2144
+@2144 : fetch   2 local
+@2160 : const   2
+@2176 : store   2 local, +=
+@2192 : chop
+@2208 : fetch   14 external
+@2224 : fetch   4 local
+@2240 : frame
+@2256 : fcall   2
+@2272 : binop   !=
+@2288 : branch  @2560
+@2304 : fetch   3 local
+@2320 : frame
+@2336 : fcall   1
+@2352 : chop
+@2368 : fetch   14 external
+@2384 : fetch   4 local
+@2400 : frame
+@2416 : fcall   2
+@2432 : store   14 external, =
+@2448 : chop
+@2464 : fetch   2 local
+@2480 : fetch   13 external
+@2496 : store   2 local, =
+@2512 : chop
+@2528 : const   0
+@2544 : branch  @2560
+@2560 : const   0
+@2576 : branch  @1088
+@2592 : fetch   0 local
+@2608 : const   9999
+@2624 : binop   ==
+@2640 : branch  @2912
+@2656 : fetch   3 local
+@2672 : frame
+@2688 : fcall   1
+@2704 : chop
+@2720 : fetch   14 external
+@2736 : fetch   4 local
+@2752 : frame
+@2768 : fcall   2
+@2784 : store   14 external, =
+@2800 : chop
+@2816 : fetch   2 local
+@2832 : fetch   13 external
+@2848 : store   2 local, =
+@2864 : chop
+@2880 : const   0
+@2896 : branch  @2976
+@2912 : fetch   2 local
+@2928 : fetch   13 external
+@2944 : store   2 local, =
+@2960 : chop
+@2976 : fetch   0 local
+@2992 : const   9999
+@3008 : store   0 local, =
+@3024 : chop
+@3040 : const   0
+@3056 : branch  @1056
+@3072 : const   1
+@3088 : retsub
+  /* end of main */
+
+
+
+/* new corner function to move to a different corner */
+new_corner() {
+  int x, y;
+  int angle;
+  int new;
+
+  new = rand(4);           /* pick a random corner */
+  if (new == corner)       /* but make it different than the */
+    corner = (new + 1) % 4;/* current corner */
+  else
+    corner = new;
+  if (corner == 0) {       /* set new x,y and scan start */
+    x = c1x;
+    y = c1y;
+    sc = s1;
+  }
+  if (corner == 1) {
+    x = c2x;
+    y = c2y;
+    sc = s2;
+  }
+  if (corner == 2) {
+    x = c3x;
+    y = c3y;
+    sc = s3;
+  }
+  if (corner == 3) {
+    x = c4x;
+    y = c4y;
+    sc = s4;
+  }
+
+  /* find the heading we need to get to the desired corner */
+  angle = plot_course(x,y);
+
+  /* start drive train, full speed */
+  drive(angle,100);
+
+  /* keep traveling until we are within 100 meters */
+  /* speed is checked in case we run into wall, other robot */
+  /* not terribly great, since were are doing nothing while moving */
+
+  while (distance(loc_x(),loc_y(),x,y) > 100 && speed() > 0)
+    ;
+
+  /* cut speed, and creep the rest of the way */
+
+  drive(angle,20);
+  while (distance(loc_x(),loc_y(),x,y) > 10 && speed() > 0)
+    ;
+
+  /* stop drive, should coast in the rest of the way */
+  drive(angle,0);
+}
+
+Function: new_cor
+
+  Local symbol table:
+   0 : x            1 : y            2 : angle        3 : new       
+   4 : rand         5 : plot_co      6 : drive        7 : distanc   
+   8 : loc_x        9 : loc_y       10 : speed     
+
+
+External symbol table:
+   0 : corner       1 : c1x          2 : c1y          3 : c2x       
+   4 : c2y          5 : c3x          6 : c3y          7 : c4x       
+   8 : c4y          9 : s1          10 : s2          11 : s3        
+  12 : s4          13 : sc          14 : d           15 : main      
+  16 : new_cor   
+
+Function symbol table:
+   0 : main         1 : new_cor      2 : damage       3 : scan      
+   4 : cannon       5 : rand         6 : plot_co      7 : drive     
+   8 : loc_x        9 : loc_y       10 : distanc     11 : speed     
+
+
+ Generated code:
+@3104 : fetch   3 local
+@3120 : fetch   4 local
+@3136 : frame
+@3152 : const   4
+@3168 : fcall   5
+@3184 : store   3 local, =
+@3200 : chop
+@3216 : fetch   3 local
+@3232 : fetch   0 external
+@3248 : binop   ==
+@3264 : branch  @3440
+@3280 : fetch   0 external
+@3296 : fetch   3 local
+@3312 : const   1
+@3328 : binop   +
+@3344 : const   4
+@3360 : binop   %
+@3376 : store   0 external, =
+@3392 : chop
+@3408 : const   0
+@3424 : branch  @3504
+@3440 : fetch   0 external
+@3456 : fetch   3 local
+@3472 : store   0 external, =
+@3488 : chop
+@3504 : fetch   0 external
+@3520 : const   0
+@3536 : binop   ==
+@3552 : branch  @3792
+@3568 : fetch   0 local
+@3584 : fetch   1 external
+@3600 : store   0 local, =
+@3616 : chop
+@3632 : fetch   1 local
+@3648 : fetch   2 external
+@3664 : store   1 local, =
+@3680 : chop
+@3696 : fetch   13 external
+@3712 : fetch   9 external
+@3728 : store   13 external, =
+@3744 : chop
+@3760 : const   0
+@3776 : branch  @3792
+@3792 : fetch   0 external
+@3808 : const   1
+@3824 : binop   ==
+@3840 : branch  @4080
+@3856 : fetch   0 local
+@3872 : fetch   3 external
+@3888 : store   0 local, =
+@3904 : chop
+@3920 : fetch   1 local
+@3936 : fetch   4 external
+@3952 : store   1 local, =
+@3968 : chop
+@3984 : fetch   13 external
+@4000 : fetch   10 external
+@4016 : store   13 external, =
+@4032 : chop
+@4048 : const   0
+@4064 : branch  @4080
+@4080 : fetch   0 external
+@4096 : const   2
+@4112 : binop   ==
+@4128 : branch  @4368
+@4144 : fetch   0 local
+@4160 : fetch   5 external
+@4176 : store   0 local, =
+@4192 : chop
+@4208 : fetch   1 local
+@4224 : fetch   6 external
+@4240 : store   1 local, =
+@4256 : chop
+@4272 : fetch   13 external
+@4288 : fetch   11 external
+@4304 : store   13 external, =
+@4320 : chop
+@4336 : const   0
+@4352 : branch  @4368
+@4368 : fetch   0 external
+@4384 : const   3
+@4400 : binop   ==
+@4416 : branch  @4656
+@4432 : fetch   0 local
+@4448 : fetch   7 external
+@4464 : store   0 local, =
+@4480 : chop
+@4496 : fetch   1 local
+@4512 : fetch   8 external
+@4528 : store   1 local, =
+@4544 : chop
+@4560 : fetch   13 external
+@4576 : fetch   12 external
+@4592 : store   13 external, =
+@4608 : chop
+@4624 : const   0
+@4640 : branch  @4656
+@4656 : fetch   2 local
+@4672 : fetch   5 local
+@4688 : frame
+@4704 : fetch   0 local
+@4720 : fetch   1 local
+@4736 : fcall   6
+@4752 : store   2 local, =
+@4768 : chop
+@4784 : fetch   6 local
+@4800 : frame
+@4816 : fetch   2 local
+@4832 : const   100
+@4848 : fcall   7
+@4864 : chop
+@4880 : fetch   7 local
+@4896 : frame
+@4912 : fetch   8 local
+@4928 : frame
+@4944 : fcall   8
+@4960 : fetch   9 local
+@4976 : frame
+@4992 : fcall   9
+@5008 : fetch   0 local
+@5024 : fetch   1 local
+@5040 : fcall   10
+@5056 : const   100
+@5072 : binop   >
+@5088 : fetch   10 local
+@5104 : frame
+@5120 : fcall   11
+@5136 : const   0
+@5152 : binop   >
+@5168 : binop   &&
+@5184 : branch  @5232
+@5200 : const   0
+@5216 : branch  @4880
+@5232 : fetch   6 local
+@5248 : frame
+@5264 : fetch   2 local
+@5280 : const   20
+@5296 : fcall   7
+@5312 : chop
+@5328 : fetch   7 local
+@5344 : frame
+@5360 : fetch   8 local
+@5376 : frame
+@5392 : fcall   8
+@5408 : fetch   9 local
+@5424 : frame
+@5440 : fcall   9
+@5456 : fetch   0 local
+@5472 : fetch   1 local
+@5488 : fcall   10
+@5504 : const   10
+@5520 : binop   >
+@5536 : fetch   10 local
+@5552 : frame
+@5568 : fcall   11
+@5584 : const   0
+@5600 : binop   >
+@5616 : binop   &&
+@5632 : branch  @5680
+@5648 : const   0
+@5664 : branch  @5328
+@5680 : fetch   6 local
+@5696 : frame
+@5712 : fetch   2 local
+@5728 : const   0
+@5744 : fcall   7
+@5760 : chop
+@5776 : const   1
+@5792 : retsub
+  /* end of new_corner */
+
+/* classical pythagorean distance formula */
+distance(x1,y1,x2,y2)
+int x1;
+int y1;
+int x2;
+int y2;
+{
+  int x, y;
+
+  x = x1 - x2;
+  y = y1 - y2;
+  d = sqrt((x*x) + (y*y));
+  return(d);
+}
+
+Function: distanc
+
+  Local symbol table:
+   0 : x1           1 : y1           2 : x2           3 : y2        
+   4 : x            5 : y            6 : sqrt      
+
+
+External symbol table:
+   0 : corner       1 : c1x          2 : c1y          3 : c2x       
+   4 : c2y          5 : c3x          6 : c3y          7 : c4x       
+   8 : c4y          9 : s1          10 : s2          11 : s3        
+  12 : s4          13 : sc          14 : d           15 : main      
+  16 : new_cor     17 : distanc   
+
+Function symbol table:
+   0 : main         1 : new_cor      2 : damage       3 : scan      
+   4 : cannon       5 : rand         6 : plot_co      7 : drive     
+   8 : loc_x        9 : loc_y       10 : distanc     11 : speed     
+  12 : sqrt      
+
+ Generated code:
+@5808 : fetch   4 local
+@5824 : fetch   0 local
+@5840 : fetch   2 local
+@5856 : binop   -
+@5872 : store   4 local, =
+@5888 : chop
+@5904 : fetch   5 local
+@5920 : fetch   1 local
+@5936 : fetch   3 local
+@5952 : binop   -
+@5968 : store   5 local, =
+@5984 : chop
+@6000 : fetch   14 external
+@6016 : fetch   6 local
+@6032 : frame
+@6048 : fetch   4 local
+@6064 : fetch   4 local
+@6080 : binop   *
+@6096 : fetch   5 local
+@6112 : fetch   5 local
+@6128 : binop   *
+@6144 : binop   +
+@6160 : fcall   12
+@6176 : store   14 external, =
+@6192 : chop
+@6208 : fetch   14 external
+@6224 : retsub
+@6240 : const   1
+@6256 : retsub
+
+
+/* plot course function, return degree heading to */
+/* reach destination x, y; uses atan() trig function */
+plot_course(xx,yy)
+int xx, yy;
+{
+  int d;
+  int x,y;
+  int scale;
+  int curx, cury;
+
+  scale = 100000;  /* scale for trig functions */
+  curx = loc_x();  /* get current location */
+  cury = loc_y();
+  x = curx - xx;
+  y = cury - yy;
+
+  /* atan only returns -90 to +90, so figure out how to use */
+  /* the atan() value */
+
+  if (x == 0) {      /* x is zero, we either move due north or south */
+    if (yy > cury)
+      d = 90;        /* north */
+    else
+      d = 270;       /* south */
+  } else {
+    if (yy < cury) {
+      if (xx > curx)
+        d = 360 + atan((scale * y) / x);  /* south-east, quadrant 4 */
+      else
+        d = 180 + atan((scale * y) / x);  /* south-west, quadrant 3 */
+    } else {
+      if (xx > curx)
+        d = atan((scale * y) / x);        /* north-east, quadrant 1 */
+      else
+        d = 180 + atan((scale * y) / x);  /* north-west, quadrant 2 */
+    }
+  }
+  return (d);
+}
+
+Function: plot_co
+
+  Local symbol table:
+   0 : xx           1 : yy           2 : d            3 : x         
+   4 : y            5 : scale        6 : curx         7 : cury      
+   8 : loc_x        9 : loc_y       10 : atan      
+
+
+External symbol table:
+   0 : corner       1 : c1x          2 : c1y          3 : c2x       
+   4 : c2y          5 : c3x          6 : c3y          7 : c4x       
+   8 : c4y          9 : s1          10 : s2          11 : s3        
+  12 : s4          13 : sc          14 : d           15 : main      
+  16 : new_cor     17 : distanc     18 : plot_co   
+
+Function symbol table:
+   0 : main         1 : new_cor      2 : damage       3 : scan      
+   4 : cannon       5 : rand         6 : plot_co      7 : drive     
+   8 : loc_x        9 : loc_y       10 : distanc     11 : speed     
+  12 : sqrt        13 : atan      
+
+ Generated code:
+@6272 : fetch   5 local
+@6288 : const   100000
+@6304 : store   5 local, =
+@6320 : chop
+@6336 : fetch   6 local
+@6352 : fetch   8 local
+@6368 : frame
+@6384 : fcall   8
+@6400 : store   6 local, =
+@6416 : chop
+@6432 : fetch   7 local
+@6448 : fetch   9 local
+@6464 : frame
+@6480 : fcall   9
+@6496 : store   7 local, =
+@6512 : chop
+@6528 : fetch   3 local
+@6544 : fetch   6 local
+@6560 : fetch   0 local
+@6576 : binop   -
+@6592 : store   3 local, =
+@6608 : chop
+@6624 : fetch   4 local
+@6640 : fetch   7 local
+@6656 : fetch   1 local
+@6672 : binop   -
+@6688 : store   4 local, =
+@6704 : chop
+@6720 : fetch   3 local
+@6736 : const   0
+@6752 : binop   ==
+@6768 : branch  @7040
+@6784 : fetch   1 local
+@6800 : fetch   7 local
+@6816 : binop   >
+@6832 : branch  @6944
+@6848 : fetch   2 local
+@6864 : const   90
+@6880 : store   2 local, =
+@6896 : chop
+@6912 : const   0
+@6928 : branch  @7008
+@6944 : fetch   2 local
+@6960 : const   270
+@6976 : store   2 local, =
+@6992 : chop
+@7008 : const   0
+@7024 : branch  @8128
+@7040 : fetch   1 local
+@7056 : fetch   7 local
+@7072 : binop   <
+@7088 : branch  @7648
+@7104 : fetch   0 local
+@7120 : fetch   6 local
+@7136 : binop   >
+@7152 : branch  @7408
+@7168 : fetch   2 local
+@7184 : const   360
+@7200 : fetch   10 local
+@7216 : frame
+@7232 : fetch   5 local
+@7248 : fetch   4 local
+@7264 : binop   *
+@7280 : fetch   3 local
+@7296 : binop   /
+@7312 : fcall   13
+@7328 : binop   +
+@7344 : store   2 local, =
+@7360 : chop
+@7376 : const   0
+@7392 : branch  @7616
+@7408 : fetch   2 local
+@7424 : const   180
+@7440 : fetch   10 local
+@7456 : frame
+@7472 : fetch   5 local
+@7488 : fetch   4 local
+@7504 : binop   *
+@7520 : fetch   3 local
+@7536 : binop   /
+@7552 : fcall   13
+@7568 : binop   +
+@7584 : store   2 local, =
+@7600 : chop
+@7616 : const   0
+@7632 : branch  @8128
+@7648 : fetch   0 local
+@7664 : fetch   6 local
+@7680 : binop   >
+@7696 : branch  @7920
+@7712 : fetch   2 local
+@7728 : fetch   10 local
+@7744 : frame
+@7760 : fetch   5 local
+@7776 : fetch   4 local
+@7792 : binop   *
+@7808 : fetch   3 local
+@7824 : binop   /
+@7840 : fcall   13
+@7856 : store   2 local, =
+@7872 : chop
+@7888 : const   0
+@7904 : branch  @8128
+@7920 : fetch   2 local
+@7936 : const   180
+@7952 : fetch   10 local
+@7968 : frame
+@7984 : fetch   5 local
+@8000 : fetch   4 local
+@8016 : binop   *
+@8032 : fetch   3 local
+@8048 : binop   /
+@8064 : fcall   13
+@8080 : binop   +
+@8096 : store   2 local, =
+@8112 : chop
+@8128 : fetch   2 local
+@8144 : retsub
+@8160 : const   1
+@8176 : retsub
+
+
+
+Code utilization: 51%   (512 / 1000) 
+
+sniper.r compiled without errors
+
+===== compile rook.r
+
+CROBOTS - version 1.1, December, 1985
+Copyright 1985 by Tom Poindexter, All rights reserved.
+
+     CROBOTS - fighting robots C compiler and virtual computer
+       distributed under the GNU GPL, version 2.
+
+Press <enter> to continue......
+Compiling robot source: rook.r
+
+/* rook.r  -  scans the battlefield like a rook, i.e., only 0,90,180,270 */
+/* move horizontally only, but looks horz and vertically */
+
+int course;
+int boundary;
+int d;
+
+main()
+{
+  int y;
+
+  /* move to center of board */
+  if (loc_y() < 500) {
+    drive(90,70);                              /* start moving */
+    while (loc_y() - 500 < 20 && speed() > 0)  /* stop near center */
+      ;
+  } else {
+    drive(270,70);                             /* start moving */
+    while (loc_y() - 500 > 20 && speed() > 0)  /* stop near center */
+      ;
+  }
+  drive(y,0);
+
+  /* initialize starting parameters */
+  d = damage();
+  course = 0;
+  boundary = 995;
+  drive(course,30);
+
+  /* main loop */
+
+  while(1) {
+
+    /* look all directions */
+    look(0);
+    look(90);
+    look(180);
+    look(270);
+
+    /* if near end of battlefield, change directions */
+    if (course == 0) {
+      if (loc_x() > boundary || speed() == 0)
+        change();
+    }
+    else {
+      if (loc_x() < boundary || speed() == 0)
+        change();
+    }
+  }
+
+}
+
+Function: main
+
+  Local symbol table:
+   0 : y            1 : loc_y        2 : drive        3 : speed     
+   4 : damage       5 : look         6 : loc_x        7 : change    
+
+
+
+External symbol table:
+   0 : course       1 : boundar      2 : d            3 : main      
+
+
+Function symbol table:
+   0 : main         1 : loc_y        2 : drive        3 : speed     
+   4 : damage       5 : look         6 : loc_x        7 : change    
+
+
+ Generated code:
+@0 : fetch   1 local
+@16 : frame
+@32 : fcall   1
+@48 : const   500
+@64 : binop   <
+@80 : branch  @480
+@96 : fetch   2 local
+@112 : frame
+@128 : const   90
+@144 : const   70
+@160 : fcall   2
+@176 : chop
+@192 : fetch   1 local
+@208 : frame
+@224 : fcall   1
+@240 : const   500
+@256 : binop   -
+@272 : const   20
+@288 : binop   <
+@304 : fetch   3 local
+@320 : frame
+@336 : fcall   3
+@352 : const   0
+@368 : binop   >
+@384 : binop   &&
+@400 : branch  @448
+@416 : const   0
+@432 : branch  @192
+@448 : const   0
+@464 : branch  @832
+@480 : fetch   2 local
+@496 : frame
+@512 : const   270
+@528 : const   70
+@544 : fcall   2
+@560 : chop
+@576 : fetch   1 local
+@592 : frame
+@608 : fcall   1
+@624 : const   500
+@640 : binop   -
+@656 : const   20
+@672 : binop   >
+@688 : fetch   3 local
+@704 : frame
+@720 : fcall   3
+@736 : const   0
+@752 : binop   >
+@768 : binop   &&
+@784 : branch  @832
+@800 : const   0
+@816 : branch  @576
+@832 : fetch   2 local
+@848 : frame
+@864 : fetch   0 local
+@880 : const   0
+@896 : fcall   2
+@912 : chop
+@928 : fetch   2 external
+@944 : fetch   4 local
+@960 : frame
+@976 : fcall   4
+@992 : store   2 external, =
+@1008 : chop
+@1024 : fetch   0 external
+@1040 : const   0
+@1056 : store   0 external, =
+@1072 : chop
+@1088 : fetch   1 external
+@1104 : const   995
+@1120 : store   1 external, =
+@1136 : chop
+@1152 : fetch   2 local
+@1168 : frame
+@1184 : fetch   0 external
+@1200 : const   30
+@1216 : fcall   2
+@1232 : chop
+@1248 : const   1
+@1264 : branch  @2304
+@1280 : fetch   5 local
+@1296 : frame
+@1312 : const   0
+@1328 : fcall   5
+@1344 : chop
+@1360 : fetch   5 local
+@1376 : frame
+@1392 : const   90
+@1408 : fcall   5
+@1424 : chop
+@1440 : fetch   5 local
+@1456 : frame
+@1472 : const   180
+@1488 : fcall   5
+@1504 : chop
+@1520 : fetch   5 local
+@1536 : frame
+@1552 : const   270
+@1568 : fcall   5
+@1584 : chop
+@1600 : fetch   0 external
+@1616 : const   0
+@1632 : binop   ==
+@1648 : branch  @1984
+@1664 : fetch   6 local
+@1680 : frame
+@1696 : fcall   6
+@1712 : fetch   1 external
+@1728 : binop   >
+@1744 : fetch   3 local
+@1760 : frame
+@1776 : fcall   3
+@1792 : const   0
+@1808 : binop   ==
+@1824 : binop   ||
+@1840 : branch  @1952
+@1856 : fetch   7 local
+@1872 : frame
+@1888 : fcall   7
+@1904 : chop
+@1920 : const   0
+@1936 : branch  @1952
+@1952 : const   0
+@1968 : branch  @2272
+@1984 : fetch   6 local
+@2000 : frame
+@2016 : fcall   6
+@2032 : fetch   1 external
+@2048 : binop   <
+@2064 : fetch   3 local
+@2080 : frame
+@2096 : fcall   3
+@2112 : const   0
+@2128 : binop   ==
+@2144 : binop   ||
+@2160 : branch  @2272
+@2176 : fetch   7 local
+@2192 : frame
+@2208 : fcall   7
+@2224 : chop
+@2240 : const   0
+@2256 : branch  @2272
+@2272 : const   0
+@2288 : branch  @1248
+@2304 : const   1
+@2320 : retsub
+
+
+/* look somewhere, and fire cannon repeatedly at in-range target */
+look(deg)
+int deg;
+{
+  int range;
+
+  while ((range=scan(deg,2)) > 0 && range <= 700)  {
+    drive(course,0);
+    cannon(deg,range);
+    if (d+20 != damage()) {
+      d = damage();
+      change();
+    }
+  }
+}
+
+Function: look
+
+  Local symbol table:
+   0 : deg          1 : range        2 : scan         3 : drive     
+   4 : cannon       5 : damage       6 : change    
+
+
+External symbol table:
+   0 : course       1 : boundar      2 : d            3 : main      
+   4 : look      
+
+Function symbol table:
+   0 : main         1 : loc_y        2 : drive        3 : speed     
+   4 : damage       5 : look         6 : loc_x        7 : change    
+   8 : scan         9 : cannon    
+
+ Generated code:
+@2336 : fetch   1 local
+@2352 : fetch   2 local
+@2368 : frame
+@2384 : fetch   0 local
+@2400 : const   2
+@2416 : fcall   8
+@2432 : store   1 local, =
+@2448 : const   0
+@2464 : binop   >
+@2480 : fetch   1 local
+@2496 : const   700
+@2512 : binop   <=
+@2528 : binop   &&
+@2544 : branch  @3104
+@2560 : fetch   3 local
+@2576 : frame
+@2592 : fetch   0 external
+@2608 : const   0
+@2624 : fcall   2
+@2640 : chop
+@2656 : fetch   4 local
+@2672 : frame
+@2688 : fetch   0 local
+@2704 : fetch   1 local
+@2720 : fcall   9
+@2736 : chop
+@2752 : fetch   2 external
+@2768 : const   20
+@2784 : binop   +
+@2800 : fetch   5 local
+@2816 : frame
+@2832 : fcall   4
+@2848 : binop   !=
+@2864 : branch  @3072
+@2880 : fetch   2 external
+@2896 : fetch   5 local
+@2912 : frame
+@2928 : fcall   4
+@2944 : store   2 external, =
+@2960 : chop
+@2976 : fetch   6 local
+@2992 : frame
+@3008 : fcall   7
+@3024 : chop
+@3040 : const   0
+@3056 : branch  @3072
+@3072 : const   0
+@3088 : branch  @2336
+@3104 : const   1
+@3120 : retsub
+
+
+
+change() {
+  if (course == 0) {
+    boundary = 5;
+    course = 180;
+  } else {
+    boundary = 995;
+    course = 0;
+  }
+  drive(course,30);
+}
+
+Function: change
+
+  Local symbol table:
+   0 : drive     
+
+
+External symbol table:
+   0 : course       1 : boundar      2 : d            3 : main      
+   4 : look         5 : change    
+
+Function symbol table:
+   0 : main         1 : loc_y        2 : drive        3 : speed     
+   4 : damage       5 : look         6 : loc_x        7 : change    
+   8 : scan         9 : cannon    
+
+ Generated code:
+@3136 : fetch   0 external
+@3152 : const   0
+@3168 : binop   ==
+@3184 : branch  @3360
+@3200 : fetch   1 external
+@3216 : const   5
+@3232 : store   1 external, =
+@3248 : chop
+@3264 : fetch   0 external
+@3280 : const   180
+@3296 : store   0 external, =
+@3312 : chop
+@3328 : const   0
+@3344 : branch  @3488
+@3360 : fetch   1 external
+@3376 : const   995
+@3392 : store   1 external, =
+@3408 : chop
+@3424 : fetch   0 external
+@3440 : const   0
+@3456 : store   0 external, =
+@3472 : chop
+@3488 : fetch   0 local
+@3504 : frame
+@3520 : fetch   0 external
+@3536 : const   30
+@3552 : fcall   2
+@3568 : chop
+@3584 : const   1
+@3600 : retsub
+
+
+
+/* end of rook.r */
+
+Code utilization: 22%   (226 / 1000) 
+
+rook.r compiled without errors
+
+===== compile counter.r
+
+CROBOTS - version 1.1, December, 1985
+Copyright 1985 by Tom Poindexter, All rights reserved.
+
+     CROBOTS - fighting robots C compiler and virtual computer
+       distributed under the GNU GPL, version 2.
+
+Press <enter> to continue......
+Compiling robot source: counter.r
+
+/* counter */
+/* scan in a counter-clockwise direction (increasing degrees) */
+/* moves when hit */
+
+main()
+{
+  int angle, range;
+  int res;
+  register int d;
+  long i;
+
+  res = 1;
+  d = damage();
+  angle = rand(360);
+  while(1) {
+    while ((range = scan(angle,res)) > 0) {
+      if (range > 700) { /* out of range, head toward it */
+        drive(angle,50);
+        i = 1;
+        while (i++ < 50) /* use a counter to limit move time */
+          ;
+        drive (angle,0);
+        if (d != damage()) {
+          d = damage();
+          run();
+        }
+        angle -= 3;
+      } else {
+        cannon(angle,range);
+        while (cannon(angle,range) == 0)
+          ;
+        if (d != damage()) {
+          d = damage();
+          run();
+        }
+        angle -=15;
+      }
+    }
+    if (d != damage()) {
+      d = damage();
+      run();
+    }
+    angle += res;
+    angle %= 360;
+  }
+}
+
+Function: main
+
+  Local symbol table:
+   0 : angle        1 : range        2 : res          3 : d         
+   4 : i            5 : damage       6 : rand         7 : scan      
+   8 : drive        9 : run         10 : cannon    
+
+
+External symbol table:
+   0 : main      
+
+Function symbol table:
+   0 : main         1 : damage       2 : rand         3 : scan      
+   4 : drive        5 : run          6 : cannon    
+
+ Generated code:
+@0 : fetch   2 local
+@16 : const   1
+@32 : store   2 local, =
+@48 : chop
+@64 : fetch   3 local
+@80 : fetch   5 local
+@96 : frame
+@112 : fcall   1
+@128 : store   3 local, =
+@144 : chop
+@160 : fetch   0 local
+@176 : fetch   6 local
+@192 : frame
+@208 : const   360
+@224 : fcall   2
+@240 : store   0 local, =
+@256 : chop
+@272 : const   1
+@288 : branch  @2384
+@304 : fetch   1 local
+@320 : fetch   7 local
+@336 : frame
+@352 : fetch   0 local
+@368 : fetch   2 local
+@384 : fcall   3
+@400 : store   1 local, =
+@416 : const   0
+@432 : binop   >
+@448 : branch  @1936
+@464 : fetch   1 local
+@480 : const   700
+@496 : binop   >
+@512 : branch  @1296
+@528 : fetch   8 local
+@544 : frame
+@560 : fetch   0 local
+@576 : const   50
+@592 : fcall   4
+@608 : chop
+@624 : fetch   4 local
+@640 : const   1
+@656 : store   4 local, =
+@672 : chop
+@688 : fetch   4 local
+@704 : const   1
+@720 : store   4 local, +=
+@736 : const   50
+@752 : binop   <
+@768 : branch  @816
+@784 : const   0
+@800 : branch  @688
+@816 : fetch   8 local
+@832 : frame
+@848 : fetch   0 local
+@864 : const   0
+@880 : fcall   4
+@896 : chop
+@912 : fetch   3 local
+@928 : fetch   5 local
+@944 : frame
+@960 : fcall   1
+@976 : binop   !=
+@992 : branch  @1200
+@1008 : fetch   3 local
+@1024 : fetch   5 local
+@1040 : frame
+@1056 : fcall   1
+@1072 : store   3 local, =
+@1088 : chop
+@1104 : fetch   9 local
+@1120 : frame
+@1136 : fcall   5
+@1152 : chop
+@1168 : const   0
+@1184 : branch  @1200
+@1200 : fetch   0 local
+@1216 : const   3
+@1232 : store   0 local, -=
+@1248 : chop
+@1264 : const   0
+@1280 : branch  @1904
+@1296 : fetch   10 local
+@1312 : frame
+@1328 : fetch   0 local
+@1344 : fetch   1 local
+@1360 : fcall   6
+@1376 : chop
+@1392 : fetch   10 local
+@1408 : frame
+@1424 : fetch   0 local
+@1440 : fetch   1 local
+@1456 : fcall   6
+@1472 : const   0
+@1488 : binop   ==
+@1504 : branch  @1552
+@1520 : const   0
+@1536 : branch  @1392
+@1552 : fetch   3 local
+@1568 : fetch   5 local
+@1584 : frame
+@1600 : fcall   1
+@1616 : binop   !=
+@1632 : branch  @1840
+@1648 : fetch   3 local
+@1664 : fetch   5 local
+@1680 : frame
+@1696 : fcall   1
+@1712 : store   3 local, =
+@1728 : chop
+@1744 : fetch   9 local
+@1760 : frame
+@1776 : fcall   5
+@1792 : chop
+@1808 : const   0
+@1824 : branch  @1840
+@1840 : fetch   0 local
+@1856 : const   15
+@1872 : store   0 local, -=
+@1888 : chop
+@1904 : const   0
+@1920 : branch  @304
+@1936 : fetch   3 local
+@1952 : fetch   5 local
+@1968 : frame
+@1984 : fcall   1
+@2000 : binop   !=
+@2016 : branch  @2224
+@2032 : fetch   3 local
+@2048 : fetch   5 local
+@2064 : frame
+@2080 : fcall   1
+@2096 : store   3 local, =
+@2112 : chop
+@2128 : fetch   9 local
+@2144 : frame
+@2160 : fcall   5
+@2176 : chop
+@2192 : const   0
+@2208 : branch  @2224
+@2224 : fetch   0 local
+@2240 : fetch   2 local
+@2256 : store   0 local, +=
+@2272 : chop
+@2288 : fetch   0 local
+@2304 : const   360
+@2320 : store   0 local, %=
+@2336 : chop
+@2352 : const   0
+@2368 : branch  @272
+@2384 : const   1
+@2400 : retsub
+
+
+
+int last_dir;
+
+/* run moves around the center of the field */
+
+run()
+{
+  int x, y;
+  int i;
+
+  x = loc_x();
+  y = loc_y();
+
+  if (last_dir == 0) {
+    if (y > 512) {
+      last_dir = 1;
+      drive(270,100);
+      while (y -100 < loc_y() && i++ < 100)
+        ;
+      drive(270,0);
+    } else {
+      last_dir = 1;
+      drive(90,100);
+      while (y +100 > loc_y() && i++ < 100)
+        ;
+      drive(90,0);
+    }
+  } else {
+    if (x > 512) {
+      last_dir = 0;
+      drive(180,100);
+      while (x -100 < loc_x() && i++ < 100)
+        ;
+      drive(180,0);
+    } else {
+      last_dir = 0;
+      drive(0,100);
+      while (x +100 > loc_x() && i++ < 100)
+        ;
+      drive(0,0);
+    }
+  }
+}
+
+Function: run
+
+  Local symbol table:
+   0 : x            1 : y            2 : i            3 : loc_x     
+   4 : loc_y        5 : drive     
+
+
+External symbol table:
+   0 : main         1 : last_di      2 : run       
+
+Function symbol table:
+   0 : main         1 : damage       2 : rand         3 : scan      
+   4 : drive        5 : run          6 : cannon       7 : loc_x     
+   8 : loc_y     
+
+ Generated code:
+@2416 : fetch   0 local
+@2432 : fetch   3 local
+@2448 : frame
+@2464 : fcall   7
+@2480 : store   0 local, =
+@2496 : chop
+@2512 : fetch   1 local
+@2528 : fetch   4 local
+@2544 : frame
+@2560 : fcall   8
+@2576 : store   1 local, =
+@2592 : chop
+@2608 : fetch   1 external
+@2624 : const   0
+@2640 : binop   ==
+@2656 : branch  @3824
+@2672 : fetch   1 local
+@2688 : const   512
+@2704 : binop   >
+@2720 : branch  @3280
+@2736 : fetch   1 external
+@2752 : const   1
+@2768 : store   1 external, =
+@2784 : chop
+@2800 : fetch   5 local
+@2816 : frame
+@2832 : const   270
+@2848 : const   100
+@2864 : fcall   4
+@2880 : chop
+@2896 : fetch   1 local
+@2912 : const   100
+@2928 : binop   -
+@2944 : fetch   4 local
+@2960 : frame
+@2976 : fcall   8
+@2992 : binop   <
+@3008 : fetch   2 local
+@3024 : const   1
+@3040 : store   2 local, +=
+@3056 : const   100
+@3072 : binop   <
+@3088 : binop   &&
+@3104 : branch  @3152
+@3120 : const   0
+@3136 : branch  @2896
+@3152 : fetch   5 local
+@3168 : frame
+@3184 : const   270
+@3200 : const   0
+@3216 : fcall   4
+@3232 : chop
+@3248 : const   0
+@3264 : branch  @3792
+@3280 : fetch   1 external
+@3296 : const   1
+@3312 : store   1 external, =
+@3328 : chop
+@3344 : fetch   5 local
+@3360 : frame
+@3376 : const   90
+@3392 : const   100
+@3408 : fcall   4
+@3424 : chop
+@3440 : fetch   1 local
+@3456 : const   100
+@3472 : binop   +
+@3488 : fetch   4 local
+@3504 : frame
+@3520 : fcall   8
+@3536 : binop   >
+@3552 : fetch   2 local
+@3568 : const   1
+@3584 : store   2 local, +=
+@3600 : const   100
+@3616 : binop   <
+@3632 : binop   &&
+@3648 : branch  @3696
+@3664 : const   0
+@3680 : branch  @3440
+@3696 : fetch   5 local
+@3712 : frame
+@3728 : const   90
+@3744 : const   0
+@3760 : fcall   4
+@3776 : chop
+@3792 : const   0
+@3808 : branch  @4944
+@3824 : fetch   0 local
+@3840 : const   512
+@3856 : binop   >
+@3872 : branch  @4432
+@3888 : fetch   1 external
+@3904 : const   0
+@3920 : store   1 external, =
+@3936 : chop
+@3952 : fetch   5 local
+@3968 : frame
+@3984 : const   180
+@4000 : const   100
+@4016 : fcall   4
+@4032 : chop
+@4048 : fetch   0 local
+@4064 : const   100
+@4080 : binop   -
+@4096 : fetch   3 local
+@4112 : frame
+@4128 : fcall   7
+@4144 : binop   <
+@4160 : fetch   2 local
+@4176 : const   1
+@4192 : store   2 local, +=
+@4208 : const   100
+@4224 : binop   <
+@4240 : binop   &&
+@4256 : branch  @4304
+@4272 : const   0
+@4288 : branch  @4048
+@4304 : fetch   5 local
+@4320 : frame
+@4336 : const   180
+@4352 : const   0
+@4368 : fcall   4
+@4384 : chop
+@4400 : const   0
+@4416 : branch  @4944
+@4432 : fetch   1 external
+@4448 : const   0
+@4464 : store   1 external, =
+@4480 : chop
+@4496 : fetch   5 local
+@4512 : frame
+@4528 : const   0
+@4544 : const   100
+@4560 : fcall   4
+@4576 : chop
+@4592 : fetch   0 local
+@4608 : const   100
+@4624 : binop   +
+@4640 : fetch   3 local
+@4656 : frame
+@4672 : fcall   7
+@4688 : binop   >
+@4704 : fetch   2 local
+@4720 : const   1
+@4736 : store   2 local, +=
+@4752 : const   100
+@4768 : binop   <
+@4784 : binop   &&
+@4800 : branch  @4848
+@4816 : const   0
+@4832 : branch  @4592
+@4848 : fetch   5 local
+@4864 : frame
+@4880 : const   0
+@4896 : const   0
+@4912 : fcall   4
+@4928 : chop
+@4944 : const   1
+@4960 : retsub
+
+
+/* end of counter.r */
+
+** Warning ** 5 postfix operators
+
+Code utilization: 31%   (311 / 1000) 
+
+counter.r compiled without errors
+
+===== compile target.r
+
+CROBOTS - version 1.1, December, 1985
+Copyright 1985 by Tom Poindexter, All rights reserved.
+
+     CROBOTS - fighting robots C compiler and virtual computer
+       distributed under the GNU GPL, version 2.
+
+Press <enter> to continue......
+Compiling robot source: target.r
+
+/* target just sits there */
+
+main() {
+  while(1)
+   ;
+}
+
+Function: main
+
+  Local symbol table:
+
+
+
+External symbol table:
+   0 : main      
+
+Function symbol table:
+   0 : main      
+
+ Generated code:
+@0 : const   1
+@16 : branch  @64
+@32 : const   0
+@48 : branch  @0
+@64 : const   1
+@80 : retsub
+
+
+Code utilization: 0%   (6 / 1000) 
+
+target.r compiled without errors
+
+===== compile error, then a good robot (nothing left over)
+** Error ** syntax error
+../tests/badsyntax.r could not compile
+rabbit.r compiled without errors
+===== match rabbit sniper
+
+CROBOTS - version 1.1, December, 1985
+Copyright 1985 by Tom Poindexter, All rights reserved.
+
+     CROBOTS - fighting robots C compiler and virtual computer
+       distributed under the GNU GPL, version 2.
+
+Press <enter> to continue......
+Compiling robot source: rabbit.r
+
+ rabbit.r compiled without errors
+Compiling robot source: sniper.r
+
+ sniper.r compiled without errors
+
+Match play starting.
+
+
+Match play finished.
+
+
+Match      1:  cycles = 21705:
+  Survivors:
+   (2)      sniper.r: damage=% 4  
+
+  Cumulative score:
+   (1)      rabbit.r: wins=0 ties=0  	   (2)      sniper.r: wins=1 ties=0  
+
+
+Match      2:  cycles = 14295:
+  Survivors:
+   (2)      sniper.r: damage=% 2  
+
+  Cumulative score:
+   (1)      rabbit.r: wins=0 ties=0  	   (2)      sniper.r: wins=2 ties=0  
+
+
+Match      3:  cycles = 15810:
+  Survivors:
+   (2)      sniper.r: damage=% 0  
+
+  Cumulative score:
+   (1)      rabbit.r: wins=0 ties=0  	   (2)      sniper.r: wins=3 ties=0  
+
+===== match rook counter
+
+CROBOTS - version 1.1, December, 1985
+Copyright 1985 by Tom Poindexter, All rights reserved.
+
+     CROBOTS - fighting robots C compiler and virtual computer
+       distributed under the GNU GPL, version 2.
+
+Press <enter> to continue......
+Compiling robot source: rook.r
+
+ rook.r compiled without errors
+Compiling robot source: counter.r
+
+ counter.r compiled without errors
+
+Match play starting.
+
+
+Match play finished.
+
+
+Match      1:  cycles = 36930:
+  Survivors:
+   (2)     counter.r: damage=% 36  
+
+  Cumulative score:
+   (1)        rook.r: wins=0 ties=0  	   (2)     counter.r: wins=1 ties=0  
+
+
+Match      2:  cycles = 28335:
+  Survivors:
+   (2)     counter.r: damage=% 10  
+
+  Cumulative score:
+   (1)        rook.r: wins=0 ties=0  	   (2)     counter.r: wins=2 ties=0  
+
+
+Match      3:  cycles = 45480:
+  Survivors:
+   (2)     counter.r: damage=% 36  
+
+  Cumulative score:
+   (1)        rook.r: wins=0 ties=0  	   (2)     counter.r: wins=3 ties=0  
+
+===== match all four
+
+CROBOTS - version 1.1, December, 1985
+Copyright 1985 by Tom Poindexter, All rights reserved.
+
+     CROBOTS - fighting robots C compiler and virtual computer
+       distributed under the GNU GPL, version 2.
+
+Press <enter> to continue......
+Compiling robot source: rabbit.r
+
+ rabbit.r compiled without errors
+Compiling robot source: sniper.r
+
+ sniper.r compiled without errors
+Compiling robot source: rook.r
+
+ rook.r compiled without errors
+Compiling robot source: counter.r
+
+ counter.r compiled without errors
+
+Match play starting.
+
+
+Match play finished.
+
+
+Match      1:  cycles = 56535:
+  Survivors:
+   (4)     counter.r: damage=% 89  	
+  Cumulative score:
+   (1)      rabbit.r: wins=0 ties=0  	   (2)      sniper.r: wins=0 ties=0  
+   (3)        rook.r: wins=0 ties=0  	   (4)     counter.r: wins=1 ties=0  	
+
+Match      2:  cycles = 57645:
+  Survivors:
+   (2)      sniper.r: damage=% 53  
+
+  Cumulative score:
+   (1)      rabbit.r: wins=0 ties=0  	   (2)      sniper.r: wins=1 ties=0  
+   (3)        rook.r: wins=0 ties=0  	   (4)     counter.r: wins=1 ties=0  	
+
+Match      3:  cycles = 55515:
+  Survivors:
+   (2)      sniper.r: damage=% 51  
+
+  Cumulative score:
+   (1)      rabbit.r: wins=0 ties=0  	   (2)      sniper.r: wins=2 ties=0  
+   (3)        rook.r: wins=0 ties=0  	   (4)     counter.r: wins=1 ties=0  	
+===== match short cycle limit
+
+CROBOTS - version 1.1, December, 1985
+Copyright 1985 by Tom Poindexter, All rights reserved.
+
+     CROBOTS - fighting robots C compiler and virtual computer
+       distributed under the GNU GPL, version 2.
+
+Press <enter> to continue......
+Compiling robot source: sniper.r
+
+ sniper.r compiled without errors
+Compiling robot source: counter.r
+
+ counter.r compiled without errors
+
+Match play starting.
+
+
+Match play finished.
+
+
+Match      1:  cycles = 20010:
+  Survivors:
+   (1)      sniper.r: damage=% 4  	   (2)     counter.r: damage=% 94  
+
+  Cumulative score:
+   (1)      sniper.r: wins=0 ties=1  	   (2)     counter.r: wins=0 ties=1  
+
+
+Match      2:  cycles = 20010:
+  Survivors:
+   (1)      sniper.r: damage=% 36  	   (2)     counter.r: damage=% 18  
+
+  Cumulative score:
+   (1)      sniper.r: wins=0 ties=2  	   (2)     counter.r: wins=0 ties=2  
+
+===== 32-bit robot arithmetic (tests/int32.r, debug trace)
+binary operation 61, x = 0 y = 0
+binary operation 61, x = 0 y = 2147483647
+binary operation 43, x = 2147483647 y = 1
+binary operation 61, x = 0 y = -2147483648
+binary operation 266, x = -2147483648 y = 0
+binary operation 61, x = 0 y = 0
+binary operation 43, x = 2147483647 y = 1
+binary operation 45, x = -2147483648 y = 1
+binary operation 61, x = -2147483648 y = 2147483647
+binary operation 266, x = 2147483647 y = 0
+binary operation 61, x = 0 y = 0
+binary operation 42, x = 65536 y = 65536
+binary operation 61, x = 2147483647 y = 0
+binary operation 266, x = 0 y = 0
+binary operation 61, x = 0 y = 1
+binary operation 43, x = 2147483647 y = 1
+binary operation 291, x = 1 y = 0
+binary operation 47, x = -2147483648 y = -1
+binary operation 61, x = 0 y = -2147483648
+binary operation 266, x = -2147483648 y = 0
+binary operation 61, x = 1 y = 0
+binary operation 37, x = 7 y = 0
+binary operation 61, x = -2147483648 y = 0
+binary operation 266, x = 0 y = 0
+binary operation 61, x = 0 y = 1
+binary operation 262, x = 1 y = 31
+binary operation 61, x = 0 y = -2147483648
+binary operation 266, x = -2147483648 y = 0
+binary operation 61, x = 1 y = 0
+binary operation 262, x = 1 y = 32
+binary operation 61, x = -2147483648 y = 0
+binary operation 266, x = 0 y = 0
+binary operation 61, x = 0 y = 1
+binary operation 291, x = 8 y = 0
+binary operation 263, x = -8 y = 40
+binary operation 61, x = 0 y = -1
+binary operation 266, x = -1 y = 0
+binary operation 61, x = 1 y = 0
+binary operation 61, x = -1 y = 1
+binary operation 266, x = 1 y = 0
+binary operation 61, x = 0 y = 0
+binary operation 43, x = 2147483647 y = 1
+binary operation 291, x = -2147483648 y = 0
+binary operation 61, x = 1 y = -2147483648
+binary operation 266, x = -2147483648 y = 0
+binary operation 61, x = 0 y = 0
+binary operation 42, x = 100000 y = 100000
+binary operation 61, x = -2147483648 y = 1410065408
+binary operation 266, x = 1410065408 y = 0
+binary operation 61, x = 0 y = 0
+===== play mode, text display layer
+lines: 28533  md5: b06f8baa91c5616df32f5d481061995c
+And the winner is: (3) counter.r
+And the winner is: (1) sniper.r
+===== play mode in steps of 1 and 1000 rounds (same battles)
+step 1: same
+step 1000: same

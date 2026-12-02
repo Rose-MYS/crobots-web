@@ -1,3 +1,31 @@
+CROBOTS 网页版 / CROBOTS for the web
+====================================
+
+**在浏览器里玩：<https://rose-mys.github.io/crobots-web/>**
+
+用 C 语言写一个机器人的大脑，让它在战场上和别的机器人对打。这是 Tom Poindexter
+1985 年写的 CROBOTS 原版代码，2026 年翻新：现代编译器（gcc / clang，C17 / C23）
+下 0 警告，并编译成 WebAssembly 在浏览器里运行。规则全部来自原版 C 代码，
+网页版和 Linux 版打出的对战逐帧相同。
+
+Play it in your browser at the link above. This is Tom Poindexter's original
+1985 CROBOTS, modernized in 2026 to build warning-free with today's compilers
+and compiled to WebAssembly. Every game rule still comes from the original C
+code; the web version plays exactly the same battles, frame by frame, as the
+Linux build.
+
+| 想做的事 | 命令（在 `src/` 里，Linux / WSL） |
+|---|---|
+| 终端版 | `make`，然后 `./crobots rook.r sniper.r counter.r rabbit.r` |
+| 回归测试 | `make test`（需要 faketime） |
+| 网页版 | `make web`（需要 emcc），然后打开 `web/index.html` |
+| 网页版与 Linux 版逐帧对照 | `make web-test`（需要 node） |
+
+2026 年的改动见提交记录；原版文件和下面的原版说明都保留不变。
+Distributed under the GNU General Public License, version 2 (see LICENSE).
+
+----------------------------
+
 CROBOTS
 =======
 

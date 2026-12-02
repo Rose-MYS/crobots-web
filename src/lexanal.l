@@ -1,3 +1,5 @@
+%array
+%option never-interactive
 D			[0-9]
 L			[a-zA-Z_]
 
@@ -14,22 +16,28 @@ L			[a-zA-Z_]
 
 /* lexical analyzer for crobots */
 
+#include <stdlib.h>
 #include "tokens.h"
 #include "crobots.h"
 #include "compiler.h"
 
 /* redefine i/o */
-#undef 	input
-#define	input()  	lexgetc()
-#undef 	unput
-#define	unput(c) 	lexungetc(c)
-#undef 	output   
+/* 2026: flex reads its input through YY_INPUT (not the input() macro as      */
+/* 1985 lex did), and comment() must use flex's own input()/unput() so it     */
+/* sees the characters flex has already buffered.  Route YY_INPUT to f_in.   */
+#define YY_INPUT(buf,result,max_size) \
+	{ int c_ = lexgetc(); result = (c_ == 0) ? YY_NULL : (buf[0] = c_, 1); }
+#undef 	output
 #define output(c)	lexputc(c)
 #undef ECHO
 #define ECHO fprintf(f_out,"%s",yytext)
 
-long atol();
-int count();
+/* 2026: prototypes of the lexer's own routines */
+void comment(void);
+void count(void);
+int  lexgetc(void);
+void lexungetc(int c);
+void lexputc(int c);
 
 %}
 
@@ -54,7 +62,7 @@ int count();
 				return(IDENTIFIER); }
 
 {D}+     		{ count(); 
-				kk = atol(yytext);
+				kk = robot_wrap(strtoll(yytext,NULL,10));  /* 2026: 32-bit */
 				return(CONSTANT); }
 
 ">>="			{ count(); return(RIGHT_ASSIGN); }
@@ -103,12 +111,19 @@ int count();
 
 %%
 
-yywrap()
+/* 2026: drop anything flex still has buffered from the previous file, e.g. */
+/* when a compile stopped at a syntax error before reaching the end        */
+void lex_reset(void)
+{
+	YY_FLUSH_BUFFER;
+}
+
+int yywrap(void)
 {
 	return(1);
 }
 
-comment()
+void comment(void)
 {
 	char c, c1;
 
@@ -132,7 +147,7 @@ loop:
 }
 
 
-count()
+void count(void)
 {
 	int i;
 
@@ -150,27 +165,25 @@ count()
 
 /* the i/o routines depend on f_in and f_out to be opened elsewhere */
 
-int lexgetc()
+int lexgetc(void)
 {
   int c;
   c = fgetc(f_in);
   return ((c == EOF) ? 0 : c);
 }
 
-lexungetc(c)
-int c;
+void lexungetc(int c)
 {
   ungetc(c,f_in);
 }
 
-lexputc(c)
-int c;
+void lexputc(int c)
 {
   fputc(c,f_out);
 }
 
 /* these two dummy routines for lex's debug options */
-allprint() {}
+void allprint(void) {}
 
-sprint() {} 
+void sprint(void) {} 
 

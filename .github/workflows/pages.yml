@@ -1,0 +1,60 @@
+# Build the web version and publish it on GitHub Pages.
+# The build output (web/crobots.js, robots.js, crobots-doc.txt) is not kept
+# in git: it is built here from the C sources on every push.  The site is
+# only published if the regression test and the web/Linux comparison pass.
+name: Build and publish the web version
+
+on:
+  push:
+    branches: [main, 'claude/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y bison flex libncurses-dev faketime
+
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 3.1.69
+
+      - name: Desktop build and regression test
+        working-directory: src
+        run: make test
+
+      - name: Web build
+        working-directory: src
+        run: make web
+
+      - name: Web engine vs Linux engine, frame by frame
+        working-directory: src
+        run: make web-test
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

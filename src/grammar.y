@@ -11,10 +11,15 @@
 /*****************************************************************************/
 
 #include <stdio.h>
+#include <string.h>
 #include "crobots.h"
 #include "compiler.h"
 
 %}
+
+/* 2026: the one shift/reduce conflict is the classic dangling else       */
+/* ("if (a) if (b) x; else y;"); bison binds else to the nearest if, as C */
+%expect 1
 
 %token IDENTIFIER 
 %token CONSTANT 
@@ -74,7 +79,7 @@
 primary_expr
 	: identifier
 		{ /* printf("IDENTIFIER\n"); */
-		if ((work = findvar(last_ident,var_tab)) == -1)
+		if ((work = findvar(last_ident,var_tab)) == -1) {
 		  if ((work = findvar(last_ident,ext_tab)) == -1) {
 		    if (findvar(last_ident,func_tab) == -1) {
 		      /* printf("\n***undeclared %s***\n",last_ident); */
@@ -84,6 +89,7 @@ primary_expr
 		  }
 		  else
 		    work |= EXTERNAL;
+		}
 		if (!efetch(work))
 		  return(1);
 		}
@@ -125,12 +131,13 @@ postfix_expr
 		postfix++;
 		if (!econst(1L))
 		  return(1);
-		if ((work = findvar(last_ident,var_tab)) == -1)
+		if ((work = findvar(last_ident,var_tab)) == -1) {
 		  if ((work = findvar(last_ident,ext_tab)) == -1) {
 		    work = allocvar(last_ident,var_tab);
 		  }
 		  else
 		    work |= EXTERNAL;
+		}
 		if(!estore(work,ADD_ASSIGN))
 		  return(1);
 		}
@@ -140,12 +147,13 @@ postfix_expr
 		postfix++;
 		if (!econst(1L))
 		  return(1);
-		if ((work = findvar(last_ident,var_tab)) == -1)
+		if ((work = findvar(last_ident,var_tab)) == -1) {
 		  if ((work = findvar(last_ident,ext_tab)) == -1) {
 		    work = allocvar(last_ident,var_tab);
 		  }
 		  else
 		    work |= EXTERNAL;
+		}
 		if (!estore(work,SUB_ASSIGN))
 		  return(1);
 		}
@@ -171,12 +179,13 @@ unary_expr
 		{ /* printf("INFIX-INC\n"); */
 		if (!econst(1L))
 		  return(1);
-		if ((work = findvar(last_ident,var_tab)) == -1)
+		if ((work = findvar(last_ident,var_tab)) == -1) {
 		  if ((work = findvar(last_ident,ext_tab)) == -1) {
 		    work = allocvar(last_ident,var_tab);
 		  }
 		  else
 		    work |= EXTERNAL;
+		}
 		if (!estore(work,ADD_ASSIGN))
 		  return(1);
 		}
@@ -184,12 +193,13 @@ unary_expr
 		{ /* printf("INFIX-DEC\n"); */
 		if (!econst(1L))
 		  return(1);
-		if ((work = findvar(last_ident,var_tab)) == -1)
+		if ((work = findvar(last_ident,var_tab)) == -1) {
 		  if ((work = findvar(last_ident,ext_tab)) == -1) {
 		    work = allocvar(last_ident,var_tab);
 		  }
 		  else
 		    work |= EXTERNAL;
+		}
 		if (!estore(work,SUB_ASSIGN))
 		  return(1);
 		}
@@ -380,12 +390,13 @@ assignment_expr
 		{ /* printf("ASSIGNMENT\n"); */
 		/* func_ident used as temp storage */
 		popid(func_ident,var_stack,&var_off); /* note ptr to off */
-		if ((work = findvar(func_ident,var_tab)) == -1)
+		if ((work = findvar(func_ident,var_tab)) == -1) {
 		  if ((work = findvar(func_ident,ext_tab)) == -1) {
 		    work = allocvar(func_ident,var_tab);
 		  }
 		  else
 		    work |= EXTERNAL;
+		}
 		if (!estore(work,*(op_stack + op_off)))
 		  return(1);
 		op_off--;

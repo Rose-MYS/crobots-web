@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CROBOTS 网页版</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>CROBOTS <small>网页版</small></h1>
+  <p class="sub">1985 年的机器人对战游戏：用 C 语言写一个机器人的大脑，让它在 1000×1000 米的战场上和别的机器人对打。
+    原作 Tom Poindexter，GPL-2.0。引擎是原版 C 代码，编译成 WebAssembly 在浏览器里运行。
+    <a href="crobots-doc.txt" target="_blank">原版编程手册（英文）</a></p>
+</header>
+
+<main>
+  <section class="left">
+    <h2>参战机器人</h2>
+    <div id="slots"></div>
+
+    <h2>我的机器人 <small>（C 语言，选「我的机器人」的位置用这里的代码）</small></h2>
+    <div class="row">
+      <label>从示例载入：<select id="sample"></select></label>
+      <label>名字：<input id="myname" value="my.r" maxlength="13" size="10"></label>
+    </div>
+    <textarea id="editor" spellcheck="false" wrap="off"></textarea>
+
+    <h2>编译信息</h2>
+    <pre id="output"></pre>
+  </section>
+
+  <section class="right">
+    <div class="controls">
+      <button id="start">开战</button>
+      <button id="pause" disabled>暂停</button>
+      <label>速度：<select id="speed">
+        <option value="0.5">慢（和终端版差不多）</option>
+        <option value="1" selected>正常</option>
+        <option value="3">快</option>
+        <option value="10">很快</option>
+        <option value="50">极快</option>
+      </select></label>
+      <span id="cycle">CPU 周期：0</span>
+    </div>
+    <canvas id="field" width="600" height="600"></canvas>
+    <div id="result"></div>
+    <div id="stats"></div>
+  </section>
+</main>
+
+<footer>
+  CROBOTS © 1985 Tom Poindexter，按 GNU GPL 第 2 版发布。网页版改造 2026。本页面不发送任何网络请求，代码只在你的浏览器里运行。
+</footer>
+
+<script src="robots.js"></script>
+<script src="crobots.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

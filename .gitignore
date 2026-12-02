@@ -1,0 +1,7 @@
+# build output (make, make crobots-log, make web)
+src/build/
+src/crobots
+src/crobots-log
+web/crobots.js
+web/robots.js
+web/crobots-doc.txt
