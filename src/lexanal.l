@@ -1,5 +1,6 @@
 %array
 %option never-interactive
+%x LINE_COMMENT
 D			[0-9]
 L			[a-zA-Z_]
 
@@ -43,6 +44,9 @@ void lexputc(int c);
 
 %%
 "/*"			{ comment(); }
+"//"                    { count(); BEGIN(LINE_COMMENT); }
+<LINE_COMMENT>[^\n]{1,256} { count(); }
+<LINE_COMMENT>\n       { count(); BEGIN(INITIAL); }
 
 "auto"			{ count(); return(AUTO); }
 "break"			{ count(); return(BREAK); }
@@ -51,6 +55,9 @@ void lexputc(int c);
 "for"			{ count(); return(FOR); }
 "if"			{ count(); return(IF); }
 "int"			{ count(); return(INT); }
+"bool"                  { count(); return(INT); }
+"true"                  { count(); kk = 1; return(CONSTANT); }
+"false"                 { count(); kk = 0; return(CONSTANT); }
 "long"			{ count(); return(LONG); }
 "register"		{ count(); return(REGISTER); }
 "return"		{ count(); return(RETURN); }
@@ -115,6 +122,7 @@ void lexputc(int c);
 /* when a compile stopped at a syntax error before reaching the end        */
 void lex_reset(void)
 {
+	BEGIN(INITIAL);
 	YY_FLUSH_BUFFER;
 }
 

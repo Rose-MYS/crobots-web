@@ -460,13 +460,26 @@ init_declarator_list
 
 init_declarator
 	: declarator
-	| declarator '=' initializer
-		{ /* printf("INITIALIZER\n"); */
-		fprintf(f_out,"\n**Warning** unsupported initializer\n");
-		/* get rid of constant placed on stack */
-		if (!echop())
+	| declarator '='
+		{
+		if (!in_func) {
+		  yyerror("global variables start at zero; assign their value inside a function");
 		  return(1);
 		}
+		if ($1 < 0) {
+		  yyerror("a function cannot have a variable initializer");
+		  return(1);
+		}
+		if (!econst(0L)) return(1);
+		}
+	  scalar_initializer
+		{ if (!estore($1, '=') || !echop()) return(1); }
+	;
+
+scalar_initializer
+	: assignment_expr
+	| '{' scalar_initializer '}'
+	| '{' scalar_initializer ',' '}'
 	;
 
 storage_class_specifier
@@ -486,26 +499,16 @@ declarator
 
 declarator2
 	: identifier
-		{ /* printf("VARIABLE-DECLARE\n"); */
-		if (in_func) {
-		  if (findvar(last_ident,var_tab) == -1)
-		    allocvar(last_ident,var_tab);
-		}
-		else {
-		  if (findvar(last_ident,ext_tab) == -1)
-		    allocvar(last_ident,ext_tab);
-		}
+		{
+		char *pool = in_func ? var_tab : ext_tab;
+		$$ = findvar(last_ident, pool);
+		if ($$ < 0) $$ = allocvar(last_ident, pool);
+		if ($$ < 0) return(1);
 		}
 	| func_start ')'
-		{ /* printf("FUNCTION-DECLARE\n"); */
-		if (new_func() == -1)
-		  return (1); /* exit the parser */
-		}
+		{ if (!new_func()) return(1); $$ = -1; }
 	| func_start parameter_declaration_list ')'
-		{ /* printf("FUNCTION-DECLARE\n"); */
-		if (new_func() == -1)
-		  return (1); /* exit the parser */
-		}
+		{ if (!new_func()) return(1); $$ = -1; }
 	;
 
 func_start
@@ -564,17 +567,6 @@ abstract_declarator2
 	| abstract_declarator2 '(' parameter_type_list ')'
 	;
 
-initializer
-	: assignment_expr
-	| '{' initializer_list '}'
-	| '{' initializer_list ',' '}'
-	;
-
-initializer_list
-	: initializer
-	| initializer_list ',' initializer
-	;
-
 statement
 	: compound_statement
 	| expression_statement
@@ -585,9 +577,7 @@ statement
 
 compound_statement
 	: '{' '}'
-	| '{' statement_list '}'
-	| '{' declaration_list '}'
-	| '{' declaration_list statement_list '}'
+	| '{' block_items '}'
 	;
 
 declaration_list
@@ -595,9 +585,14 @@ declaration_list
 	| declaration_list declaration
 	;
 
-statement_list
-	: statement
-	| statement_list statement
+block_items
+	: block_item
+	| block_items block_item
+	;
+
+block_item
+	: declaration
+	| statement
 	;
 
 expression_statement
@@ -646,9 +641,33 @@ else_clause
 
 iteration_statement
 	: while_clause statement
-		{ /* printf("WHILE\n"); */
-		close_while();
-		}
+		{ if (!close_while()) return(1); }
+	| for_header statement
+		{ if (!close_while()) return(1); }
+	;
+
+for_header
+	: FOR '(' for_init
+		{ if (!new_while()) return(1); }
+	  for_condition ';'
+		{ if (!for_test()) return(1); }
+	  for_update ')'
+		{ if (!for_body()) return(1); }
+	;
+
+for_init
+	: declaration
+	| expression_statement
+	;
+
+for_condition
+	: /* empty */ { if (!econst(1L)) return(1); }
+	| expr
+	;
+
+for_update
+	: /* empty */
+	| expr { if (!echop()) return(1); }
 	;
 
 while_token
@@ -668,11 +687,8 @@ while_clause
 
 jump_statement
 	: BREAK ';'
-		{ /* printf("BREAK\n"); */
-		/* breaks can be handled by building a instruct chain */
-		/* as part of the while_nest structures and patching them */
-		/* on while_close.  maybe later */
-		fprintf(f_out,"\n**Warning** unsupported break\n");
+		{
+		if (!loop_break()) return(1);
 		}
 	| RETURN ';'
 		{ /* printf("RETURN-NOEXPR\n"); */

@@ -95,6 +95,31 @@ playlog() {   # $1 = binary; two battles, frozen clock
     rm -f /tmp/regress_play.log
 } >> "$OUT"
 
+trace=$( { printf '\n%.0s' {1..800}; echo q; } | ./crobots -d ../tests/cppstyle.r 2>&1 | grep -a '^drive:')
+if [ "$trace" != $'drive: degree 5, speed 1\ndrive: degree 17, speed 6' ]; then
+    printf 'FAIL: v3 initialization and loop trace:\n%s\n' "$trace"; exit 1
+fi
+errors=$(run -c ../tests/global-init.r ../tests/cppstyle.r)
+if ! grep -Fq 'global variables start at zero' <<< "$errors" ||
+   ! grep -Fq 'global-init.r could not compile' <<< "$errors" ||
+   ! grep -Fq 'cppstyle.r compiled without errors' <<< "$errors" ||
+   grep -Fq 'undeclared variables' <<< "$errors"; then
+    echo 'FAIL: global initializer diagnostic or following compile'; exit 1
+fi
+echo 'PASS: v3 initializers, booleans, nested and zero-trip loops, global initializer rejection'
+
+trace=$( { printf '\n%.0s' {1..800}; echo q; } | ./crobots -d ../tests/loop-break.r 2>&1 | grep -a '^drive:')
+if [ "$trace" != $'drive: degree 10, speed 2\ndrive: degree 20, speed 3\ndrive: degree 30, speed 5' ]; then
+    printf 'FAIL: break execution trace:\n%s\n' "$trace"; exit 1
+fi
+errors=$(run -c ../tests/bad-break.r ../tests/loop-break.r)
+if ! grep -Fq "'break' outside a loop" <<< "$errors" ||
+   ! grep -Fq 'bad-break.r could not compile' <<< "$errors" ||
+   ! grep -Fq 'loop-break.r compiled without errors' <<< "$errors"; then
+    echo 'FAIL: out-of-loop break diagnostic or following compile'; exit 1
+fi
+echo 'PASS: while, for and nested break traces; out-of-loop break rejected'
+
 if [ "${1:-}" = record ]; then
     mv "$OUT" "$BASE"
     echo "baseline recorded: $(wc -l < "$BASE") lines"

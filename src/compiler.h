@@ -64,6 +64,8 @@ extern
 struct fix_while {
   struct instr *loop;	/* where end-of-while should loop to */
   struct instr *fix_br;	/* where while expr should branch on false */
+  struct instr *body_jump;
+  struct instr *break_head;
 } *whiles;
 
 
@@ -122,7 +124,10 @@ int  else_part(void);
 void close_if(void);
 int  new_while(void);
 int  while_expr(void);
+int  for_test(void);
+int  for_body(void);
 int  close_while(void);
+int  loop_break(void);
 void decompile(struct instr *code);
 void printop(int op);
 

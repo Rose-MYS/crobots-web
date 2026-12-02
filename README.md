@@ -21,6 +21,11 @@ Linux build.
 | 网页版 | `make web`（需要 emcc），然后打开 `web/index.html` |
 | 网页版与 Linux 版逐帧对照 | `make web-test`（需要 node） |
 
+本源码构建的网页可用「暂停 → 单步」每次走 30 个 CPU 周期；扫描点表示引擎报告的距离，虚线只标实际发射的炮弹。
+机器人语言也支持 `//`、`bool`（等同于 `int`）、`true/false`、局部初值、语句间声明及 `for (int i = 0; …)`，见 `tests/cppstyle.r`。
+`break;` 会跳出最内层 `while` 或 `for`，见 `tests/loop-break.r`；在循环外使用会编译报错。
+变量仍按函数分配，不是完整 C++，没有类或数组。全局变量从零开始；需要其他值时，请在函数内赋值。
+
 2026 年的改动见提交记录；原版文件和下面的原版说明都保留不变。
 Distributed under the GNU General Public License, version 2 (see LICENSE).
 

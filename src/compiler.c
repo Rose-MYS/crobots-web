@@ -49,7 +49,7 @@ void init_comp(void)
   /* these tables freed after the entire file is compiled */
   ifs = (struct fix_if *) malloc(sizeof (struct fix_if) * NESTLEVEL);
   if_nest = 0;
-  whiles = (struct fix_while *) malloc(sizeof (struct fix_while) * NESTLEVEL);
+  whiles = (struct fix_while *) malloc(sizeof (struct fix_while) * (NESTLEVEL + 1));
   while_nest = 0;
 
   /* compiler flags */
@@ -606,6 +606,7 @@ int new_while(void)
     return (0);
   }
   while_nest++;
+  whiles[while_nest].break_head = NULL;
 
   /* save the target intruction for while-loop expression evaluation */
   (whiles + while_nest)->loop = instruct;
@@ -630,6 +631,36 @@ int while_expr(void)
 }
 
 
+int for_test(void)
+{
+  if (!while_expr() || !econst(0L) || !ebranch()) return (0);
+  whiles[while_nest].body_jump = last_ins;
+  return (1);
+}
+
+int for_body(void)
+{
+  struct fix_while *loop = &whiles[while_nest];
+  if (!econst(0L) || !ebranch()) return (0);
+  last_ins->u.br = loop->loop;
+  loop->body_jump->u.br = instruct;
+  loop->loop = loop->body_jump + 1;
+  return (1);
+}
+
+int loop_break(void)
+{
+  if (!while_nest) {
+    fprintf(f_out,"\n** Error ** 'break' outside a loop\n");
+    r_flag = 1;
+    return (0);
+  }
+  if (!econst(0L) || !ebranch()) return (0);
+  last_ins->u.br = whiles[while_nest].break_head;
+  whiles[while_nest].break_head = last_ins;
+  return (1);
+}
+
 /* close_while - close out the while nest */
 
 int close_while(void)
@@ -648,6 +679,12 @@ int close_while(void)
   /* fix the not while branch */
   /* this was saved in while_expr() */
   (whiles + while_nest)->fix_br->u.br = instruct;
+  struct instr *branch = whiles[while_nest].break_head;
+  while (branch) {
+    struct instr *next = branch->u.br;
+    branch->u.br = instruct;
+    branch = next;
+  }
 
   while_nest--;
   return (1);
