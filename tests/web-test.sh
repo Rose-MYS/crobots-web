@@ -16,7 +16,7 @@ SECS=$(faketime -f "$CLOCK" date +%s)
 fail=0
 
 frames() {	# keep the frame lines and the result line
-    grep -a -E '^(INIT|FIELD|R |M |E |S |C )|winner is|draw' | tr -d '\r' | sed 's/^ *//'
+    grep -a -E '^(INIT|FIELD|R |M |E |S |C |SCAN |FIRE )|winner is|draw' | tr -d '\r' | sed 's/^ *//'
 }
 
 linux() {

@@ -115,3 +115,6 @@ canvas {
 .stat.dead { opacity: 0.5; }
 .bar { height: 6px; background: #eee; border-radius: 3px; margin: 4px 0; }
 .bar div { height: 100%; background: #d9534f; border-radius: 3px; }
+
+.legend { font-size: 13px; line-height: 1.6; color: #48525c; }
+#report { height: 9em; overflow-y: auto; margin: 0; padding: 8px 12px; list-style: none; background: #fff; font-size: 14px; line-height: 1.6; }

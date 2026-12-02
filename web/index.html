@@ -34,7 +34,9 @@
     <div class="controls">
       <button id="start">开战</button>
       <button id="pause" disabled>暂停</button>
+      <button id="step" disabled>单步</button>
       <label>速度：<select id="speed">
+        <option value="0.05">极慢（逐帧观察）</option>
         <option value="0.5">慢（和终端版差不多）</option>
         <option value="1" selected>正常</option>
         <option value="3">快</option>
@@ -44,8 +46,11 @@
       <span id="cycle">CPU 周期：0</span>
     </div>
     <canvas id="field" width="600" height="600"></canvas>
+    <p class="legend">● 机器人 · 白短线：朝向 · 扇形：扫描（亮点为测得距离） · 虚线：开炮方向与射程 · 白点：炮弹 · 橙圈：爆炸</p>
     <div id="result"></div>
     <div id="stats"></div>
+    <h2>战报 <small>最近 200 条</small></h2>
+    <ol id="report" aria-label="战报"></ol>
   </section>
 </main>
 

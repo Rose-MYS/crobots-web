@@ -38,6 +38,14 @@ EM_JS(void, js_explosion, (int r, int n, int x, int y), {
   crExplosion(r, n, x, y);
 });
 
+EM_JS(void, js_scan, (int n, int degree, int resolution, int range), {
+  crScan(n, degree, resolution, range);
+});
+
+EM_JS(void, js_fire, (int n, int degree, int range, int launched), {
+  crFire(n, degree, range, launched);
+});
+
 EM_JS(void, js_cycle, (int c), {
   crCycle(c);
 });
@@ -69,6 +77,19 @@ void robot_stat(int n)
 {
   js_robot(n, robots[n].x / CLICK, robots[n].y / CLICK, robots[n].damage,
            robots[n].heading, robots[n].speed, robots[n].scan);
+}
+
+void show_scan(int n, int degree, int resolution, int range)
+{
+  robot_stat(n);
+  js_scan(n, degree, resolution, range);
+}
+
+void show_fire(int n, int degree, int range, int launched)
+{
+  if (launched)
+    robot_stat(n);
+  js_fire(n, degree, range, launched);
 }
 
 void plot_miss(int r, int n)

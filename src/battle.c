@@ -38,6 +38,7 @@ static long b_cycles;		/* cycle count shown on the display */
 
 void battle_start(int num_robots)
 {
+  show_actions = 1;
   b_num_robots = num_robots;
   rand_pos(num_robots);
 

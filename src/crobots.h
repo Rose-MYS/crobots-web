@@ -133,7 +133,8 @@ struct robot *cur_robot,	/* current robot */
 #ifndef INIT
 extern
 #endif
-int r_debug,			/* debug switch */
+int show_actions,
+    r_debug,			/* debug switch */
     r_flag;			/* global flag for push/pop errors */
 
 /* instruction types */
@@ -260,5 +261,7 @@ void plot_miss(int r, int n);
 void plot_exp(int r, int n);
 void robot_stat(int n);
 void show_cycle(long l);
+void show_scan(int n, int degree, int resolution, int range);
+void show_fire(int n, int degree, int range, int launched);
 
 /* end of crobots.h header */

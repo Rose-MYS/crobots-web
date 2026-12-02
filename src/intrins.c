@@ -109,6 +109,8 @@ void c_scan(void)
   }
 
   push((long) close_dist);
+  if (show_actions)
+    show_scan(cur_robot - robots, degree, res, close_dist);
 
 }
 
@@ -148,6 +150,8 @@ void c_cannon(void)
     if (r_debug)
       printf("reloading: %d\n",cur_robot->reload);
     push(0L);
+    if (show_actions)
+      show_fire(r, degree, distance, 0);
     return;
   }
 
@@ -167,13 +171,16 @@ void c_cannon(void)
       missiles[r][i].rang = (int) (distance * CLICK);
       missiles[r][i].curr_dist = 0;
       missiles[r][i].count = EXP_COUNT;
-      push(1L);  
+      push(1L);
+      if (show_actions)
+        show_fire(r, degree, distance, 1);
       return;
     }
   }
 
-  push(0L);  
-
+  push(0L);
+  if (show_actions)
+    show_fire(r, degree, distance, 0);
 }
 
 

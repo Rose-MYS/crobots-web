@@ -51,6 +51,16 @@ void robot_stat(int n)
          robots[n].heading, robots[n].scan);
 }
 
+void show_scan(int n, int degree, int resolution, int range)
+{
+  printf("SCAN %d deg=%d res=%d range=%d\n", n, degree, resolution, range);
+}
+
+void show_fire(int n, int degree, int range, int launched)
+{
+  printf("FIRE %d deg=%d range=%d launched=%d\n", n, degree, range, launched);
+}
+
 void show_cycle(long l)
 {
   printf("C %ld\n", l);

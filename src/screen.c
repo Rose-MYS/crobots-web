@@ -352,6 +352,16 @@ void robot_stat(int n)
 }
 
 
+void show_scan(int n, int degree, int resolution, int range)
+{
+  (void)n; (void)degree; (void)resolution; (void)range;
+}
+
+void show_fire(int n, int degree, int range, int launched)
+{
+  (void)n; (void)degree; (void)range; (void)launched;
+}
+
 void show_cycle(long l)
 {
   move(LINES-1,col_3);

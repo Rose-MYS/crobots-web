@@ -2305,7 +2305,7 @@ binary operation 61, x = -2147483648 y = 1410065408
 binary operation 266, x = 1410065408 y = 0
 binary operation 61, x = 0 y = 0
 ===== play mode, text display layer
-lines: 28533  md5: b06f8baa91c5616df32f5d481061995c
+lines: 34484  md5: 0cb6ee2c63ced22f898e412039563a73
 And the winner is: (3) counter.r
 And the winner is: (1) sniper.r
 ===== play mode in steps of 1 and 1000 rounds (same battles)

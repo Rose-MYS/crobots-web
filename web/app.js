@@ -25,11 +25,41 @@ let cycle = 0;
 let running = false;
 let paused = false;
 let stepAcc = 0;
+let tick = 0;
+let scans = [];
+let shots = [];
+let hits = [];
+const EFFECT_TICKS = 18;
+
+function report(sentence) {
+  const log = $('report');
+  const row = document.createElement('li');
+  row.textContent = sentence;
+  log.appendChild(row);
+  if (log.childElementCount > 200) log.firstElementChild.remove();
+  log.scrollTop = log.scrollHeight;
+}
+
+window.crScan = (slot, degree, resolution, range) => {
+  scans[slot] = { ...robots[slot], slot, degree, resolution, range, tick };
+};
+window.crFire = (slot, degree, range, launched) => {
+  if (!launched) return;
+  shots.push({ ...robots[slot], slot, degree, range, tick });
+  report(names[slot] + ' 向 ' + degree + '° 开炮，射程 ' + range + ' 米。');
+};
 
 // ---------------------------------------------------------------------
 // display functions called by the engine (screen_web.c)
 
 window.crDrawRobot = (n, x, y, damage, heading, speed, scan) => {
+  const previous = robots[n];
+  if (previous && damage > previous.damage) {
+    const loss = damage - previous.damage;
+    hits.push({ x, y, loss, tick });
+    report(names[n] + ' 被击中，伤害增加 ' + loss + '%。');
+    if (damage >= 100) report(names[n] + ' 被摧毁。');
+  }
   robots[n] = { x, y, damage, heading, speed, scan };
 };
 window.crDrawMissile = (r, n, x, y) => {
@@ -129,6 +159,10 @@ function start() {
     return;
   }
   output.textContent = '';
+  $('report').textContent = '';
+  $('step').disabled = true;
+  tick = 0;
+  scans = []; shots = []; hits = [];
   running = false;
   cycle = 0;
   stepAcc = 0;
@@ -167,20 +201,25 @@ function start() {
   $('start').textContent = '重新开战';
 }
 
+function advance() {
+  tick++;
+  missiles.clear();
+  for (const explosion of explosions.values()) explosion.seen = false;
+  shots = shots.filter(effect => tick - effect.tick < EFFECT_TICKS);
+  hits = hits.filter(effect => tick - effect.tick < EFFECT_TICKS);
+  if (!engine._cr_step(STEP)) finish();
+  for (const [key, explosion] of explosions) {
+    if (!explosion.seen) explosions.delete(key);
+    else explosion.age++;
+  }
+}
+
 function frame() {
   if (running && !paused) {
     stepAcc += Number($('speed').value);
-    if (stepAcc >= 1) {
-      missiles = new Map();			// only what this frame reports
-      for (const e of explosions.values()) e.seen = false;
-      while (stepAcc >= 1 && running) {
-        stepAcc -= 1;
-        if (!engine._cr_step(STEP)) finish();
-      }
-      for (const [k, e] of explosions) {	// an explosion not reported is over
-        if (!e.seen) explosions.delete(k);
-        else e.age++;
-      }
+    while (stepAcc >= 1 && running) {
+      stepAcc--;
+      advance();
     }
   }
   draw();
@@ -193,6 +232,7 @@ function finish() {
   missiles = new Map();
   explosions = new Map();
   $('pause').disabled = true;
+  $('step').disabled = true;
   const w = engine._cr_winner();
   $('result').textContent = w >= 0 ? `胜者：(${w + 1}) ${names[w]}` : '平局（同归于尽）';
   $('result').style.color = w >= 0 ? colors[w] : '#555';
@@ -221,6 +261,32 @@ function draw() {
     ctx.stroke();
   }
 
+  ctx.save();
+  for (const effect of [...scans, ...shots]) {
+    if (!effect || tick - effect.tick >= EFFECT_TICKS) continue;
+    const [cx, cy] = toCanvas(effect.x, effect.y);
+    const angle = -effect.degree * Math.PI / 180;
+    const scan = effect.resolution !== undefined;
+    const radius = (scan && !effect.range ? FIELD * Math.SQRT2 : effect.range) * s;
+    const ex = cx + Math.cos(angle) * radius, ey = cy + Math.sin(angle) * radius;
+    ctx.globalAlpha = 1 - (tick - effect.tick) / EFFECT_TICKS;
+    ctx.strokeStyle = colors[effect.slot];
+    ctx.fillStyle = colors[effect.slot];
+    ctx.setLineDash(scan ? [] : [5, 4]);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(cx, cy);
+    if (scan && effect.resolution) {
+      const width = effect.resolution * Math.PI / 180;
+      ctx.arc(cx, cy, radius, angle - width, angle + width); ctx.closePath();
+      ctx.save(); ctx.globalAlpha *= 0.18; ctx.fill(); ctx.restore();
+    } else ctx.lineTo(ex, ey);
+    ctx.stroke();
+    if (scan && effect.range) {
+      ctx.beginPath(); ctx.arc(ex, ey, 4, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.restore();
+
   // explosions
   for (const e of explosions.values()) {
     const [cx, cy] = toCanvas(e.x, e.y);
@@ -236,13 +302,12 @@ function draw() {
     if (!r) return;
     const [cx, cy] = toCanvas(r.x, r.y);
     const dead = r.damage >= 100;
-    if (!dead) {	// scanner direction
-      const a = r.scan * Math.PI / 180;
-      ctx.strokeStyle = colors[n] + '55';
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(cx, cy);
-      ctx.lineTo(cx + Math.cos(a) * 60, cy - Math.sin(a) * 60); ctx.stroke();
-    }
+    ctx.font = '12px sans-serif';
+    const labelWidth = ctx.measureText(names[n]).width;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = dead ? '#aaa' : colors[n];
+    const labelX = cx + 13 + labelWidth < canvas.width ? cx + 13 : Math.max(1, cx - 13 - labelWidth);
+    ctx.fillText(names[n], labelX, Math.max(8, Math.min(canvas.height - 8, cy)));
     ctx.fillStyle = dead ? '#555' : colors[n];
     ctx.beginPath(); ctx.arc(cx, cy, 9, 0, 2 * Math.PI); ctx.fill();
     if (!dead) {	// heading
@@ -258,6 +323,16 @@ function draw() {
     ctx.textBaseline = 'middle';
     ctx.fillText(dead ? '×' : String(n + 1), cx, cy + 0.5);
   });
+
+  ctx.save();
+  ctx.fillStyle = '#ffafb0'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+  for (const hit of hits) {
+    const [cx, cy] = toCanvas(hit.x, hit.y);
+    const age = tick - hit.tick;
+    ctx.globalAlpha = 1 - age / EFFECT_TICKS;
+    ctx.fillText('−' + hit.loss + '%', Math.max(22, Math.min(canvas.width - 22, cx)), Math.max(10, cy - 16 - age));
+  }
+  ctx.restore();
 
   // missiles
   for (const m of missiles.values()) {
@@ -311,8 +386,12 @@ createCrobots({ print, printErr: print }).then((m) => {
   $('start').addEventListener('click', start);
   $('pause').addEventListener('click', () => {
     paused = !paused;
+    $('step').disabled = !paused;
     $('pause').textContent = paused ? '继续' : '暂停';
   });
   requestAnimationFrame(frame);
+  $('step').addEventListener('click', () => {
+    if (running && paused) { advance(); draw(); }
+  });
   if (location.hash === '#autostart') start();	// for automatic screenshots
 });
